@@ -318,7 +318,7 @@ function nameUpdate(anim=true){const val=field.value.normalize('NFC').toLocaleUp
  total.textContent=!valid?'Проверьте имя':!n?'Введите имя · 500 ₽ за букву':`${n} ${word} × 500 ₽ = ${(n*500).toLocaleString('ru-RU').replace(/^(\d)(\d{3})$/,'$1 $2')} ₽`;
  const old=items;items=[];hold=null;hang.replaceChildren();
  if(valid)for(const [k,ch] of [...chs].entries()){
-  const [index,width,top]=alphabet[ch],el=document.createElement('i');el.className='felt';const [sheet,ncol,sx,sy]=sheetCoords[ch];el.style.setProperty('--glyph',`url('img/studio/letters-${sheet}.webp')`);el.style.setProperty('--gc',`${sx}% ${sy}%`);el.style.setProperty('--grid',ncol*100+'%');el.dataset.letter=ch;for(const [x,y] of mounts[ch]){const t=document.createElement('b');t.className='tab';t.style.setProperty('--x',x+'%');t.style.setProperty('--h',(y+10)+'%');el.append(t)}const cell=document.createElement('b');cell.className='soft-letter';el.append(cell);
+  const [index,width,top]=alphabet[ch],el=document.createElement('i');el.className='felt';const [sheet,ncol,sx,sy]=sheetCoords[ch];el.style.setProperty('--glyph',`url('img/studio/letters-${sheet}.webp')`);el.style.setProperty('--gc',`${sx}% ${sy}%`);el.style.setProperty('--grid',ncol*100+'%');el.dataset.letter=ch;el.dataset.sheet=String(sheet);el.style.setProperty('--preview-at',`${index%6*20}% ${Math.floor(index/6)*20}%`);if(wovenSheets.has(sheet))el.classList.add('woven');else if(anim||lineVisible) getSheet(sheet);for(const [x,y] of mounts[ch]){const t=document.createElement('b');t.className='tab';t.style.setProperty('--x',x+'%');t.style.setProperty('--h',(y+10)+'%');el.append(t)}const cell=document.createElement('b');cell.className='soft-letter';cell.dataset.symbol=ch;el.append(cell);
   const i={el,width,a:old[k]?.a||0,v:old[k]?.v||0};items.push(i);hang.appendChild(el);
   el.onpointerdown=e=>{if(still()||hold)return;hold={item:i,ptr:e.pointerId,sx:e.clientX,sy:e.clientY,alpha:i.a,pull:0};el.setPointerCapture(e.pointerId);e.stopPropagation();kick(k,.95)};
   el.onpointermove=e=>{if(!hold||hold.item!==i||hold.ptr!==e.pointerId)return;hold.alpha=clamp((hold.sx-e.clientX)/(i.size*.57),-1.16,1.16);hold.pull=clamp((e.clientY-hold.sy)*.4,-rest*.56,rest*.4);schedule()};
@@ -329,7 +329,7 @@ function nameUpdate(anim=true){const val=field.value.normalize('NFC').toLocaleUp
  prepareLine();if(anim&&n)kick(n-1,.98)
 }
 field.addEventListener('input',e=>{if(!e.isComposing)nameUpdate()});field.addEventListener('compositionend',()=>nameUpdate());field.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();field.blur()}};clear.onclick=()=>{field.value='';nameUpdate();field.focus()};
-const watchLine=new IntersectionObserver(([e])=>{lineVisible=e.isIntersecting;line.classList.toggle('swinging',lineVisible);if(lineVisible){line.classList.add('warm');if(!still())kick(-1,1.15);else restLine()}else restLine()},{threshold:.1});watchLine.observe(line);
+const watchLine=new IntersectionObserver(([e])=>{lineVisible=e.isIntersecting;line.classList.toggle('swinging',lineVisible);if(lineVisible){warmThread();if(!still())kick(-1,1.15);else restLine()}else restLine()},{threshold:.1});watchLine.observe(line);
 
 // A deep link opens exactly one album. The browser handles swipe, focus and Back.
 const book=$('#detail'),slider=$('.reel'),countLabel=$('#counter'),zoomBtn=$('.zoom'),data=[["meter","Большое облако","100 × 60 см","6 000 ₽","Можно поставить у изголовья или положить вдоль спинки дивана. На выбор две формы: облако с высокой серединой и длинная волна. Другой размер обсудим отдельно.",29,"room2 work14 room1 room3 p05"],["cloud","Облачко","39 × 24 см","1 500 ₽","Одно поместится в кресле. В пару можно выбрать любые два оттенка.","21","p08 cloud31 hands4 cloud33 p04 p01 hands6 cloud34 p03 hands7 cloud32 cloud35 p02 hands5"],["fir","Ёлочки","Два размера","от 1 000 ₽","Большая и маленькая ёлочки. Можно взять одну или собрать пару в разных цветах.",24,"p13 cloud30 hands2 hands1 cloud28 p12 cloud29 hands3 p11"],["letter","Подушка-буква","Высота 20 см","2 000 ₽","Сошью любую букву. Ширина зависит от формы. Например, графитовая «М» на фото получилась 20 × 20 см.",32,"room5 work15 room4 p14 room6"],["line","Именная гирлянда","Высота букв 12 см","500 ₽ за букву","Буквы висят на петельках, джутовый шпагат уже в комплекте. Чтобы увидеть пример, соберите своё имя.",35,"room8 work16 room7 work17 room9"]],money=[["100 × 60 см|6 000 ₽"],["Одно облачко|1 500 ₽","Два облачка|2 790 ₽"],["Маленькая · 35 × 25 см|1 000 ₽","Большая · 47 × 34 см|1 700 ₽","Пара «Новогодний дуэт»|2 490 ₽"],["Одна буква|2 000 ₽"],["Одна буква|500 ₽"]],photos={"cloud28":[960,1280,[540,960]],"cloud29":[960,1280,[540,960]],"cloud30":[960,1280,[540,960]],"cloud31":[1280,757,[540,1280]],"cloud32":[1280,960,[540,1280]],"cloud33":[1280,960,[540,1280]],"cloud34":[1280,1242,[540,1280]],"cloud35":[1242,1280,[540,1242]],"hands1":[896,1200,[540,896]],"hands2":[768,833,[540,768]],"hands3":[896,1200,[540,896]],"hands4":[896,1200,[540,896]],"hands5":[896,1200,[540,896]],"hands6":[768,814,[540,768]],"hands7":[896,1200,[540,896]],"p01":[1536,1920,[540,940,1450]],"p02":[1536,1920,[540,1450]],"p03":[1536,1920,[540,1450]],"p04":[1536,1920,[540,940,1450]],"p05":[2304,1536,[850,2020]],"p08":[1536,1920,[540,940,1450]],"p11":[1536,1920,[540,1450]],"p12":[1536,1920,[540,1450]],"p13":[1536,1920,[540,940,1450]],"p14":[1536,1920,[540,940,1450]],"room1":[1728,2304,[540,940,1450]],"room2":[1728,2304,[540,940,1450]],"room3":[1728,2304,[540,940,1450]],"room4":[1728,2304,[540,940,1450]],"room5":[1728,2304,[540,1450]],"room6":[1728,2304,[540,1450]],"room7":[1728,2304,[540,1450]],"room8":[1728,2304,[540,940,1450]],"room9":[1728,2304,[540,1450]],"work14":[1280,960,[540,1280]],"work15":[960,1280,[540,960]],"work16":[1280,960,[540,1280]],"work17":[1280,960,[540,1280]]};
@@ -386,7 +386,7 @@ book.oncancel=e=>{e.preventDefault();if(zz)zoom(false);else closeBook()};$('.clo
 book.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();positionSlide(index+(e.key==='ArrowRight'?1:-1),true)}});$('#make').onclick=e=>{e.preventDefault();if(zz)zoom(false);hideBook(false);history.replaceState(null,'','#letters');toSection('#letters',true)};
 window.addEventListener('popstate',route);window.addEventListener('hashchange',route);
 // No alphabet or full-size fabric is downloaded before a visitor approaches it.
-const warm=new IntersectionObserver(events=>{for(const e of events){if(!e.isIntersecting)continue;const key=e.target;if(key===selv)startZip();if(key===line)line.classList.add('warm');warm.unobserve(key)}},{rootMargin:'125% 0px'});warm.observe(selv);warm.observe(line);
+const warm=new IntersectionObserver(events=>{for(const e of events){if(!e.isIntersecting)continue;const key=e.target;if(key===selv)startZip();if(key===line)warmThread();warm.unobserve(key)}},{rootMargin:'125% 0px'});warm.observe(selv);warm.observe(line);
 // The card opens from the edge where it was touched, as if the top print was lifted.
 const sunPrint=$('.sky .daylight');
 for(const card of $$('.piece')){
@@ -405,8 +405,22 @@ for(const t of $$('.trinket,.knob,.pin')){
  t.addEventListener('pointerenter',play);t.addEventListener('pointerdown',play,{passive:true});
 }
 $('.rock').onclick=()=>{if(!still()){kick(-1,2.1);squash($('.rock'),-1)}};
-const extraLetters=[];field.addEventListener('focus',()=>{if(navigator.connection?.saveData)return;for(const i of [1,2]){const im=new Image();im.fetchPriority='low';im.src=`img/studio/letters-${i}.webp`;extraLetters.push(im)}},{once:true});
-
+// The complete alphabet appears at once, even on a cold cache. Upgrade the texture
+// of each sheet only after decoding it; never leave a gap between loops.
+const textiles=new Map(),wovenSheets=new Set();
+function getSheet(id){
+ if(textiles.has(id))return;
+ const im=new Image();textiles.set(id,im);im.decoding='async';im.fetchPriority=id<1?'auto':'low';
+ im.onerror=()=>{textiles.delete(id)};
+ im.onload=async()=>{
+  try{await im.decode()}catch{if(!im.naturalWidth){textiles.delete(id);return}}
+  if(id===-1){line.classList.add('quick-stitch');return}
+  wovenSheets.add(id);for(const i of items)if(Number(i.el.dataset.sheet)===id)i.el.classList.add('woven');
+ };
+ im.src=id<0?'img/studio/first-stitches.webp':`img/studio/letters-${id}.webp`;
+}
+function warmThread(){line.classList.add('warm');getSheet(-1);getSheet(0)}
+field.addEventListener('focus',()=>{warmThread();if(!navigator.connection?.saveData){getSheet(1);getSheet(2)}});
 const resizeWatch=new ResizeObserver(()=>{resize();if(book.open){if(zz)pan(zz.x,zz.y);else positionSlide(index)}});resizeWatch.observe(document.body);
 addEventListener('resize',()=>{if(stage.clientWidth!==W||Math.abs(stage.clientHeight-H)>2)resize()},{passive:true});addEventListener('scroll',()=>{if(!menu.hidden)setNav(false);schedule()},{passive:true});document.addEventListener('visibilitychange',()=>{if(!document.hidden){last=0;schedule()}});
 addEventListener('pageshow',()=>{resize();route()});$('main').addEventListener('toggle',e=>{if(e.target.tagName==='DETAILS')resize()},true);

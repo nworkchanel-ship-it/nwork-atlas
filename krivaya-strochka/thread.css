@@ -106,3 +106,8 @@ header nav a{background-image:repeating-linear-gradient(to right,currentColor 0 
 
 /* Leave the swatch and the entire cushion in view on keyboard focus. */
 @media(min-width:921px) and (min-height:640px){.chips button{scroll-margin-block-start:clamp(75px,39vw,65vh);scroll-margin-block-end:18vh}}
+
+/* At first input a compact textile alphabet covers the time until the high-density sheets decode. */
+.workshop .felt:not(.woven) .soft-letter{background-image:none;container-type:size;display:grid;place-items:center}
+.workshop.quick-stitch .felt:not(.woven) .soft-letter{background-image:url(img/studio/first-stitches.webp);background-position:var(--preview-at);background-size:600% 600%}
+.workshop:not(.quick-stitch) .felt:not(.woven) .soft-letter:before{content:attr(data-symbol);font:900 4rem/1 Atelier,sans-serif;font-size:71cqw;color:#f4e3cc;text-shadow:1px 2px #af8469,0 5px 9px #37041646}
