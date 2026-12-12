@@ -962,3 +962,74 @@ html:not(.still) #detail:not(.enlarge) .reel{touch-action:pan-y pinch-zoom;overf
  #detail .controls #overview{gap:3px}#detail .controls #overview svg{width:13px}
  #detail .controls #overview #counter{font-size:13px}
 }
+
+/* Use the selected cool thread on first paint, even with motion disabled. */
+.sky[data-thread="2"] .printed{--atlas:url('img/studio/twist-2-2140.webp')}
+@media(max-width:660px){.sky[data-thread="2"] .printed{--atlas:url('img/studio/twist-2-1120.webp')}}
+.workshop .under{stroke:var(--rope-edge)}.workshop .hemp{stroke:var(--rope-body)}.workshop .fibre{stroke:var(--rope-glint)}
+.workshop .tab{border-radius:45% 45% 22% 22%/7px 7px 3px 3px;background:repeating-linear-gradient(35deg,transparent 0 1px,#30180d24 1.4px,#fff8e533 2.2px,transparent 3px),linear-gradient(90deg,var(--tabs-edge),var(--tabs-body) 26%,var(--tabs-glint) 42%,var(--tabs-body) 60%,var(--tabs-edge));box-shadow:1px 1.5px 2px #47281c42}
+.dye-mode{gap:clamp(9px,2.2vw,30px);flex-wrap:wrap;row-gap:0;line-height:1.15}
+.dye-mode>*{min-width:44px;white-space:nowrap}
+.dye-mode [data-trim]::after{content:'';position:absolute;bottom:15%;inset-inline:1px;border-bottom:1.7px dashed currentColor;opacity:.45;transform:rotate(-2deg)}
+.dye-mode [data-trim][aria-pressed=true]::after{opacity:1;border-bottom:2.5px solid #62533e}
+.dye-mode [data-trim][aria-pressed=true]{color:#62533e}
+@media(max-width:380px){.dye-mode{font-size:14px;gap:clamp(5px,1.85vw,7px)}.dye-mode>*{padding-inline:1px}}
+
+/* Turn the tape under a rolled, topstitched welt rather than clipping it at the viewport. */
+.zip-finish{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;pointer-events:none;display:none}
+.fastener.bound:not(.noTrack) .zip-finish{display:block}
+.zip-finish::before{content:'';position:absolute;right:-2.2px;top:-1px;width:max(172vw,2000px);height:22px;border-radius:0 4px 7px 0;
+ background:linear-gradient(#805d3c26 0%,#fffcf3a1 15%,#fbf6e94d 25%,#ded1b830 61%,#99764e47 82%,#563a208a 96%,#fff7e27a),
+ repeating-linear-gradient(75deg,#44280d12 0 1px,#fdf9ce2b 1.5px 3px),#d8c4a6;
+ box-shadow:inset 0 -1px 2px #7655347a,0 1.5px 1px #472b12a6,0 4px 6px #35190047,0 10px 13px #341e1514;z-index:2}
+.zip-finish::after{content:'';position:absolute;z-index:3;right:3.4px;top:12px;width:max(172vw,2000px);height:1.6px;transform:skewX(6deg);background:repeating-linear-gradient(to left,#fff8e1 0 7px,#d3c1a5 7px 8px,transparent 8px 12px);filter:drop-shadow(0 .85px .45px #503113)}
+.zip-finish i{position:absolute;right:-1.5px;top:17px;width:18px;height:15px;border-radius:2px 3px 4px 4px;box-shadow:0 1.5px 1px #1e0f03,0 3px 3px #42261278,inset 0 1px 2px #fff6c6,inset 0 -1px 1px #4d3117;border:.8px solid #553919;background:linear-gradient(0deg,#794719a8,transparent 24%,#ffedb43d 61%,#3e240ec4 94%),linear-gradient(94deg,#42250e,#bf8a47 11%,#ffe2a3 19%,#995924 38%,#c69350 64%,#fff3be 85%,#8a5224 95%,#4d2813)}
+.zip-finish i::after{content:'';position:absolute;inset:47% 2px 2px;border-radius:2px;box-shadow:inset 0 1px 1px #663711ab,0 1px .5px #ffe3a8a8}
+
+/* The paper travels in viewport space. Keep the whole journey outside the modal's bounds. */
+#detail .floating-print{inset:0;padding:0;margin:0;border:0;background:transparent;overflow:visible;max-width:none;max-height:none;isolation:isolate}
+#detail .floating-print::backdrop{background:transparent;pointer-events:none}
+#detail .floating-print :is(.fly-mat,.fly-back,.fly-front,img){position:absolute;display:block;inset:0;width:100%;height:100%;pointer-events:none;max-width:none}
+#detail .fly-carrier{position:absolute;top:0;left:0;translate:-50% -50%;will-change:transform,opacity}
+.fly-back,.fly-front,.fly-mat{backface-visibility:hidden;will-change:opacity,transform}
+.fly-front{background:#efe8dc;box-shadow:0 4px 15px #36220e30,0 15px 26px #36220e1c}
+.fly-mat{background:#eee3d3;box-shadow:0 3px 15px #26190532;outline:1.5px dashed #917254a6;outline-offset:-7px}
+.fly-front:after{content:'';position:absolute;inset:4px;border:1.5px dashed #fff5daaa;pointer-events:none;box-shadow:0 0 1px #38201655}
+#detail[data-lift] :is(.inside,.reel,.description,.darkroom){will-change:opacity}
+html:has(#detail[open]) .sky .product>span{animation-play-state:paused}
+
+/* Light through the window, photographic prints, and loose haberdashery slide at
+   different depths. The topmost objects never cover a control or intercept a tap. */
+footer{isolation:isolate}
+.airspace{position:absolute;inset:0;z-index:2;pointer-events:none}
+.skyline{position:absolute;inset:0;width:100%;height:100%;color:#836d51;opacity:.72;overflow:visible}
+.post-plane{width:clamp(62px,6.2vw,114px);aspect-ratio:114/90;position:absolute;left:50%;top:17%;translate:-50% -50%;pointer-events:auto;touch-action:manipulation;transform-origin:center;cursor:pointer;isolation:isolate}
+.post-plane svg{display:block;width:100%;height:100%;filter:drop-shadow(1px 2px 1px #41372836) drop-shadow(4px 9px 6px #42281738);transition:rotate .34s var(--ease),scale .34s var(--ease)}
+.post-plane:focus-visible svg,.post-plane:hover svg{rotate:-10deg;scale:1.08}
+.post-plane:active svg{scale:.88 1.1}
+.post-plane:focus-visible{outline:2px dashed #594530;outline-offset:2px}
+.write span{display:inline-block;transition:transform .42s var(--ease);text-shadow:0 1px 0 #fff9ec,0 .035em .065em #66401a1a}
+.write::after{content:'';position:absolute;left:3%;bottom:-.12em;width:94%;height:.09em;border-top:2px dashed currentColor;opacity:.64;border-radius:50%;transform:scaleX(0);transform-origin:0 50%;transition:transform .44s var(--ease)}
+.write:is(:hover,:focus-visible)::after{transform:scaleX(1)}
+.write:is(:hover,:focus-visible) span:first-child{transform:translate3d(-.035em,-.044em,0) rotate(-1deg)}
+.write:is(:hover,:focus-visible) span:last-child{transform:translate3d(.055em,0,0) rotate(.6deg)}
+.write:active span{scale:.975}
+.js:not(.still) .endcloud{filter:drop-shadow(6px 13px 10px #4d2c112b)}
+.js:not(.still) :is(.folio,.care):before,.js:not(.still) :is(.names,footer):after,.js:not(.still) .clothin .daylight{translate:calc(var(--par-x,0px)*-.65) calc(var(--par-y,0px)*-.73);scale:1.075}
+.js:not(.still) .folio .trinket{translate:var(--par-x,0px) calc(var(--par-y,0px)*1.14)}
+.js:not(.still) .folio .piece:is(.p1,.p4){translate:calc(var(--par-x,0px)*.17) calc(var(--par-y,0px)*.48)}
+.js:not(.still) .folio .piece:is(.p2,.p3){translate:calc(var(--par-x,0px)*-.23) calc(var(--par-y,0px)*-.33)}
+.js:not(.still) .names .rock,.js:not(.still) .paper .pin{translate:calc(var(--par-x,0px)*.48) calc(var(--par-y,0px)*.46)}
+.js:not(.still) .care .paper .little{translate:calc(var(--par-x,0px)*.55) calc(var(--par-y,0px)*.81)}
+.js:not(.still) .care .paper>.photograph{translate:calc(var(--par-x,0px)*-.2) calc(var(--par-y,0px)*-.36)}
+.js:not(.still) .clothin .fabric-copy{translate:0 calc(var(--par-y,0px)*-.28)}
+.js:not(.still) footer .endcloud{translate:calc(var(--par-x,0px)*1.8) calc(var(--par-y,0px)*1.3)}
+.js:not(.still) footer .other{translate:calc(var(--par-x,0px)*-1.5) calc(var(--par-y,0px)*-1.02)}
+.js:not(.still) footer .write{translate:calc(var(--par-x,0px)*.32) calc(var(--par-y,0px)*.24)}
+.js:not(.still) footer .airspace{translate:calc(var(--par-x,0px)*.92) calc(var(--par-y,0px)*.65)}
+.js:not(.still) footer .tg{translate:calc(var(--par-x,0px)*.16) calc(var(--par-y,0px)*.12)}
+.still .airspace,html:not(.js) .airspace{display:none}
+@media(max-width:720px){.post-plane{top:24%;width:clamp(57px,14vw,80px)}.write:after{bottom:-.2em}.js:not(.still) .endcloud{filter:drop-shadow(4px 9px 6px #4d2c112b)}}
+
+@media(max-width:720px){footer .endcloud.other{top:12%;right:-23%;width:min(45vw,30svh,205px)}footer .write{font-size:min(13.9vw,9.6svh,85px)}.post-plane{top:23%}}
+@media(max-width:720px) and (max-height:470px){footer .write{font-size:clamp(42px,10.8vw,68px)}footer .endcloud.other{width:32vw;top:10%;right:-18%}}
