@@ -440,6 +440,8 @@ html[data-still] *,html[data-still] *:before,html[data-still] *:after{transition
 #assay-current,#quota-current{contain:layout style}.assay-row:nth-of-type(n+5),.assay-row:nth-of-type(n+5) .metric-ink i:before,.assay-row:not([open]) .assay-inside{animation:none}
 @media(max-width:700px){.bill-close,.deck-arrow{min-width:44px;min-height:44px}}
 html[data-still] .deck-stack:hover .negative:first-child{transform:rotate(-5deg)}html[data-still] .deck-stack:hover .negative:nth-child(2){transform:translate(8%,1%) rotate(9deg)}html[data-still] .deck-stack:hover .negative:nth-child(3){transform:translate(-9%,2%) rotate(-15deg)}
+/* Do not let the browser follow a moving print instead of the requested fragment. */
+.lab-heading,.assay-tabs,.specimen,.score-sheet,.cover-scene,.overture,.pin-board{overflow-anchor:none}
 </style><!-- Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
