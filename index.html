@@ -762,10 +762,10 @@ html:not([data-still]) .map-person:is(:hover,:focus-visible){scale:1.14;rotate:-
 /* Exposure table. The composition uses the camera bounds, not a second window. */
 .spool{position:absolute;inset:0 0 auto;height:4px;overflow:hidden;pointer-events:none;opacity:0}.spool i{display:block;width:100%;height:100%;background:var(--pulse);transform:scaleX(0);transform-origin:left center}
 .board-foot{position:relative}.projecting .spool{opacity:1}.projecting .board-tools .run{background:var(--accent);color:var(--ink);border-color:var(--ink);box-shadow:2px 2px 0 var(--label)}
-.board-tools .speed{font-variant-numeric:tabular-nums;min-width:51px}.board-tools .leave-reel{font-size:20px;line-height:1;padding:0}
+.board-tools .leave-reel{font-size:20px;line-height:1;padding:0}
 .board-tools .run{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13px}
 @media(min-width:901px){.board-tools .run:after{content:attr(data-caption);font:700 12px/1 var(--mono)}.board-tools .run{min-width:105px}}
-@media(max-width:770px){.projecting .board-print,.projecting .open-map{display:none}.projecting .board-heading h3{font-size:clamp(14px,4.2vw,21px)}.projecting .board-heading small{display:none}.projecting .board-tools{gap:4px}.projecting .board-tools .speed{padding-inline:2px;min-width:42px}.projecting .board-tools .leave-reel{min-width:29px}.projecting .board-head{gap:5px}}
+@media(max-width:770px){.projecting .board-print,.projecting .open-map{display:none}.projecting .board-heading h3{font-size:clamp(14px,4.2vw,21px)}.projecting .board-heading small{display:none}.projecting .board-tools{gap:4px}.projecting .board-tools .leave-reel{min-width:29px}.projecting .board-head{gap:5px}}
 @media(max-width:460px){.projecting .board-heading h3{font-size:16px;line-height:.98}.projecting .board-head{padding-inline:9px}.projecting .board-tools button{height:31px}}
 @media(max-width:365px){.projecting .board-heading h3{font-size:13px}.projecting .board-head{padding-inline:7px}.projecting .board-tools{gap:3px}}
 .projecting .wire:not(.sending){opacity:.27}.projecting .wire.sending .wire-base{stroke:var(--pulse);stroke-width:2.8}.projecting .wire.sending .wire-flow{animation:expose-trace .83s linear infinite;stroke:var(--accent);stroke-dasharray:15 47;opacity:1}.projecting .wire.sending.conditional .wire-base{stroke-dasharray:4 4}
@@ -779,7 +779,7 @@ html:not([data-still]) .map-person:is(:hover,:focus-visible){scale:1.14;rotate:-
 .take-title b{display:block;font-size:clamp(26px,min(4.5cqw,9.4cqh),80px);line-height:.94;overflow-wrap:anywhere}.take-count{position:relative;display:block;flex:none;color:var(--ink);font-size:clamp(35px,min(6.3cqw,12.8cqh),110px);line-height:.94;background:var(--accent) var(--grain);padding:.025em .15em .04em .08em;rotate:-4deg;box-shadow:2px 3px 0 var(--label)}
 .take-title small{display:block;font:550 clamp(14px,min(1.45cqw,3cqh),24px)/1.16 'Helvetica Neue',Arial,sans-serif;letter-spacing:-.02em;margin-top:.35em}
 .take-in{flex:0 0 23%;padding-left:1.35cqw;border-left:1px solid var(--faint);display:flex;flex-direction:column;gap:6px;font:650 clamp(13px,1.2cqw,20px)/1.14 'Helvetica Neue',Arial,sans-serif;letter-spacing:-.017em;overflow-wrap:anywhere}
-.take-in small,.crew-tag,.file-tab,.file-tag,.drive-state,.relay-note small,.dispatch-card small{font:750 clamp(10px,min(.83cqw,2cqh),14px)/1.14 var(--mono);text-transform:uppercase;letter-spacing:.065em}
+.take-in small,.crew-tag,.file-tab,.file-tag,.drive-state,.relay-note small{font:750 clamp(10px,min(.83cqw,2cqh),14px)/1.14 var(--mono);text-transform:uppercase;letter-spacing:.065em}
 .take-in small{color:var(--pulse)}.worktable{position:relative;display:grid;grid-template-columns:38% 28% 32%;align-items:center;justify-content:space-between;gap:0;min-height:0}
 .crew{position:relative;display:grid;min-width:0;gap:clamp(6px,2.6cqh,25px);align-content:center;z-index:2}
 .crew-group{display:grid;align-content:center;gap:clamp(6px,1.4cqh,15px);position:relative;min-width:0}.crew-tag{display:flex;align-items:center;gap:9px;opacity:.91}
@@ -814,29 +814,48 @@ html:not([data-still]) .map-person:is(:hover,:focus-visible){scale:1.14;rotate:-
 .file-front{position:relative;transform-origin:bottom;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:1.2cqh;margin-top:5%;padding:clamp(14px,2.6cqh,36px) clamp(11px,1.5cqw,32px);box-shadow:inset 0 3px #fffa,inset 0 -4px #0002}
 .file-front:after{content:'';position:absolute;bottom:7%;right:5%;width:25%;height:clamp(6px,1.65cqh,20px);background:repeating-linear-gradient(90deg,var(--solid) 0 1px,transparent 1px 3px,var(--solid) 3px 6px,transparent 6px 10px)}
 .file-front b{display:block;font:800 clamp(19px,min(2.39cqw,5.7cqh),45px)/1 'Helvetica Neue',Arial,sans-serif;letter-spacing:-.047em;overflow-wrap:anywhere;padding-bottom:1.6cqh}
-.file-seal{position:absolute;right:-1%;top:-8%;font:var(--display);font-size:clamp(19px,min(2.15cqw,5.3cqh),42px);letter-spacing:-.045em;color:#aa174a;padding:.13em .3em .16em;border:3px double;background:#fff7eb var(--grain);rotate:-9deg;box-shadow:1px 3px 1px #1c101124}
+/* The foil and its small serial number are part of a single die cut. */
+.file-seal{position:absolute;pointer-events:none;z-index:8;top:0;left:0;width:244px;height:68px;opacity:0;transform-origin:center;will-change:transform,opacity;isolation:isolate}
+.file-seal svg{display:block;overflow:visible;width:100%;height:100%;filter:drop-shadow(0 1.4px 0 #fffbeb) drop-shadow(1px 2.5px 0 #1b18177a)}
+.file-seal .die-index{font:700 8.7px/1 var(--mono);letter-spacing:1.9px}
+.file-seal .die-word{font:var(--display);font-size:32px;letter-spacing:-.015em}
+.file-seal .die-wheel,.file-seal .die-rays{transform-origin:34px 34px}
+.file-seal .die-rays{opacity:0}
+@container(max-width:720px) or (max-height:345px){.file-seal .die-index,.file-seal .die-wheel path:not(:first-child){display:none}.file-seal .die-word{transform:translateY(-2px);font-size:37px}.file-seal .die-wheel circle:first-of-type{stroke-width:2.2}}
 .relay-note{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px .7em;font:700 clamp(14px,min(1.4cqw,3.4cqh),24px)/1.06 'Helvetica Neue',Arial,sans-serif;letter-spacing:-.025em;overflow-wrap:anywhere}
 .relay-note small{color:var(--pulse)}.route-other{font:550 clamp(12px,min(1.08cqw,2.5cqh),18px)/1.2 'Helvetica Neue',Arial,sans-serif;border-block-start:1px dashed var(--label);padding-top:1.3cqh;overflow-wrap:anywhere}.route-other b{color:var(--pulse)}
-.dispatch-card{position:absolute;z-index:6;pointer-events:none;top:0;left:0;width:clamp(205px,23cqw,410px);padding:clamp(12px,2cqh,20px);background:var(--accent) var(--grain);color:var(--ink);border:1px solid var(--ink);box-shadow:0 3px 0 var(--newsprint),0 4px 0 var(--ink),2px 7px 0 var(--accent),2px 8px 0 var(--ink),8px 19px 14px #130d0740;display:grid;gap:6px;opacity:0}
-.dispatch-card:before{content:'';position:absolute;bottom:100%;left:-1px;width:45%;height:12px;border:1px solid var(--ink);border-bottom:0;background:var(--accent);clip-path:polygon(0 0,90% 0,100% 100%,0 100%)}
-.dispatch-card b{font:800 clamp(17px,min(1.7cqw,4.7cqh),30px)/1.02 'Helvetica Neue',Arial,sans-serif;letter-spacing:-.035em;overflow-wrap:anywhere}
+.file-berth{min-width:0;position:relative;display:grid}
+.dispatch-card{position:absolute;z-index:6;pointer-events:none;top:0;left:0;opacity:0;transform-origin:center}
+.dispatch-card .file-cabinet{width:100%;height:100%}
 .exposure-table.condensed .crew{gap:1.4cqh}.exposure-table.condensed .crew-group{gap:1.15cqh}.exposure-table.condensed .take-role{padding-block:1cqh}.exposure-table.condensed .actor-name{font-size:clamp(16px,min(1.74cqw,4cqh),28px)}.exposure-table.condensed .actor-job{font-size:clamp(12px,min(1.09cqw,2.5cqh),18px);margin-top:2px}
 .exposure-table.single .crew{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto}.exposure-table.single .crew-group{display:contents}.exposure-table.single .crew-tag{display:none}.exposure-table.single .take-role{grid-area:1 / 1 / 2 / 2;align-self:center}.exposure-table.single .take-role[aria-hidden=true]{pointer-events:none}
 .exposure-table.single .take-role .actor-card:before{content:attr(data-actor);font:700 10px/1.2 var(--mono);letter-spacing:.035em;text-transform:uppercase;display:block;margin-bottom:.45em}
 @container(max-width:940px){.exposure-table .take-frame{--side:3cqw}.take-in{flex-basis:26%}.take-caption{gap:1.6cqw}.file-tab{font-size:9px}.take-role{grid-template-columns:10px 1fr}.take-role .node-symbol{width:9px;height:9px}.crew-tag,.drive-state,.file-tag,.relay-note small{font-size:10px}.file-front{padding-inline:10px}}
-@container(max-height:410px){.take-in{font-size:12px}.take-title b{font-size:clamp(20px,3.3cqw,29px)}.take-title small{font-size:13px}.take-count{font-size:33px}.take-frame{padding-block:3cqh;gap:2cqh}.take-caption{padding-bottom:2cqh}.out-rack{gap:2.4cqh}.file-cabinet{min-height:23cqh}.file-front{padding-block:3cqh}.file-front b{font-size:clamp(15px,min(2.7cqw,5.9cqh),21px)}.file-seal{font-size:17px}.relay-note{font-size:14px}.route-other{font-size:12px}.file-tab{font-size:8px}.file-tag{font-size:9px}.exposure-table .drive{width:min(15cqw,32cqh)}}
-@container(max-height:275px){.take-frame{padding-block:2cqh;gap:1cqh}.take-caption{padding-bottom:2cqh}.take-title b{font-size:clamp(17px,2.85cqw,23px)}.take-title small,.take-in,.file-tag,.drive-state{display:none}.take-count{font-size:28px}.out-rack{gap:2cqh;padding-top:3cqh}.file-front{padding-block:6px}.file-front b{font-size:15px;line-height:1}.file-cabinet{min-height:51px}.file-seal{font-size:14px;top:-18%}.relay-note,.route-other{font-size:11px}.crew{gap:3px}.crew-tag{font-size:9px}.exposure-table.single .take-role .actor-card:before{font-size:9px;margin-bottom:2px}.route-other{padding-top:2px}.file-tab{font-size:8px}.file-front:after{display:none}}
+@container(max-height:410px){.take-in{font-size:12px}.take-title b{font-size:clamp(20px,3.3cqw,29px)}.take-title small{font-size:13px}.take-count{font-size:33px}.take-frame{padding-block:3cqh;gap:2cqh}.take-caption{padding-bottom:2cqh}.out-rack{gap:2.4cqh}.file-cabinet{min-height:23cqh}.file-front{padding-block:3cqh}.file-front b{font-size:clamp(15px,min(2.7cqw,5.9cqh),21px)}.relay-note{font-size:14px}.route-other{font-size:12px}.file-tab{font-size:8px}.file-tag{font-size:9px}.exposure-table .drive{width:min(15cqw,32cqh)}}
+@container(max-height:275px){.take-frame{padding-block:2cqh;gap:1cqh}.take-caption{padding-bottom:2cqh}.take-title b{font-size:clamp(17px,2.85cqw,23px)}.take-title small,.take-in,.file-tag,.drive-state{display:none}.take-count{font-size:28px}.out-rack{gap:2cqh;padding-top:3cqh}.file-front{padding-block:6px}.file-front b{font-size:15px;line-height:1}.file-cabinet{min-height:51px}.relay-note,.route-other{font-size:11px}.crew{gap:3px}.crew-tag{font-size:9px}.exposure-table.single .take-role .actor-card:before{font-size:9px;margin-bottom:2px}.route-other{padding-top:2px}.file-tab{font-size:8px}.file-front:after{display:none}}
 @container(max-width:660px) and (min-height:330px){
  .exposure-table .take-frame{padding:3.5cqh 5.5cqw;gap:2cqh}.take-caption{gap:3.4cqw;padding-bottom:2.2cqh}.take-count{font-size:min(12cqw,9cqh)}.take-title b{font-size:clamp(21px,7.4cqw,39px)}.take-title small{font-size:clamp(13px,3.67cqw,17px)}.take-in{display:none}
  .worktable{grid-template-columns:33% 63%;grid-template-rows:minmax(0,1fr) auto;gap:4cqh 4%;align-content:space-between}.crew{grid-column:1 / -1;padding-right:7%;gap:1.65cqh}.crew-group{gap:1.42cqh}.take-role{grid-template-columns:12px 1fr;gap:10px;padding:1.4cqh 10px}.actor-job{font-size:clamp(13px,3.67cqw,18px)}.actor-name{font-size:clamp(18px,5.6cqw,26px)}.actor-maybe{font-size:8px}.exposure-table .drive{width:min(25cqw,18cqh)}.drive-state{font-size:9px;left:-12%;width:124%}
- .out-rack{gap:1.7cqh;padding:1.2cqh 0}.file-cabinet{min-height:clamp(80px,17cqh,147px)}.file-tab{font-size:8px}.file-seal{font-size:17px}.file-front{margin-top:7px;padding:1.85cqh 3.1cqw}.file-front b{font-size:clamp(17px,min(5.5cqw,4cqh),25px)}.file-front:after{height:6px}.relay-note{font-size:14px}.route-other{font-size:12.5px}.file-tag{font-size:9px}.dispatch-card{width:70cqw}
+ .out-rack{gap:1.7cqh;padding:1.2cqh 0}.file-cabinet{min-height:clamp(80px,17cqh,147px)}.file-tab{font-size:8px}.file-front{margin-top:7px;padding:1.85cqh 3.1cqw}.file-front b{font-size:clamp(17px,min(5.5cqw,4cqh),25px)}.file-front:after{height:6px}.relay-note{font-size:14px}.route-other{font-size:12.5px}.file-tag{font-size:9px}
 }
-@container(max-width:660px) and (min-height:330px) and (max-height:480px){.take-title small{display:none}.take-title b{font-size:21px}.take-caption{gap:3cqw}.file-tag{display:none}.out-rack{gap:7px}.file-front b{font-size:16px}.file-cabinet{min-height:70px}.file-seal{font-size:14px}.route-other,.relay-note{font-size:12px}.crew-tag{font-size:9px}.take-role{padding-block:6px}.file-front{padding-block:7px}}
-.exposure-table.micro .take-title small,.exposure-table.micro .take-in,.exposure-table.micro .file-tag,.exposure-table.micro .drive-state,.exposure-table.micro .file-tab{display:none}.exposure-table.micro .file-cabinet{min-height:0}.exposure-table.micro .out-rack{gap:5px}.exposure-table.micro .file-front b{font-size:14px;padding-bottom:3px}.exposure-table.micro .file-seal{font-size:13px}.exposure-table.micro .relay-note,.exposure-table.micro .route-other{font-size:11px}.exposure-table.micro .actor-job{font-size:12px}.exposure-table.micro .actor-name{font-size:16px}.exposure-table.micro .take-role{padding:4px 6px}.exposure-table.micro .file-front{padding:6px}.exposure-table.micro .take-frame{padding-block:4px;gap:2px}
+@container(max-width:660px) and (min-height:330px) and (max-height:480px){.take-title small{display:none}.take-title b{font-size:21px}.take-caption{gap:3cqw}.file-tag{display:none}.out-rack{gap:7px}.file-front b{font-size:16px}.file-cabinet{min-height:70px}.route-other,.relay-note{font-size:12px}.crew-tag{font-size:9px}.take-role{padding-block:6px}.file-front{padding-block:7px}}
+.exposure-table.micro .take-title small,.exposure-table.micro .take-in,.exposure-table.micro .file-tag,.exposure-table.micro .drive-state,.exposure-table.micro .file-tab{display:none}.exposure-table.micro .file-cabinet{min-height:0}.exposure-table.micro .out-rack{gap:5px}.exposure-table.micro .file-front b{font-size:14px;padding-bottom:3px}.exposure-table.micro .relay-note,.exposure-table.micro .route-other{font-size:11px}.exposure-table.micro .actor-job{font-size:12px}.exposure-table.micro .actor-name{font-size:16px}.exposure-table.micro .take-role{padding:4px 6px}.exposure-table.micro .file-front{padding:6px}.exposure-table.micro .take-frame{padding-block:4px;gap:2px}
 /* Keep the same camera height when a run replaces the compact controls. */
 .projecting .board-head{height:var(--take-head);min-height:var(--take-head);max-height:var(--take-head)}
-.projecting .board-tools .speed{background:transparent;color:var(--label);border-color:var(--label)}
-.projecting .board-tools .speed:is(:hover,:focus-visible){background:var(--accent);color:var(--ink)}
+/* Three fixed detents, separate from the transport keys. */
+.board-tools .tempo{display:inline-flex;align-items:stretch;flex:none;isolation:isolate;margin-inline:5px;color:var(--label);--arrow:32px;--dial:50px;--gear:0}
+.tempo[data-gear="0"]{--gear:-1}.tempo[data-gear="2"]{--gear:1}
+.projecting .board-tools .tempo button{display:grid;position:relative;place-items:center;flex:none;padding:0;width:var(--arrow);min-width:0;color:inherit;border:1px solid var(--label);touch-action:manipulation;translate:none;transition:color .14s,background-color .14s}
+.projecting .board-tools .tempo .speed{width:var(--dial);border-inline:0;font:750 13px/1 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.035em;padding-bottom:3px}
+.tempo .speed:after,.tempo .speed:before{content:'';position:absolute;bottom:4px;left:calc(50% - 4px);width:8px;height:2px;background:currentColor}
+.tempo .speed:before{opacity:.21;box-shadow:-10px 0,10px 0}.tempo .speed:after{translate:calc(var(--gear)*10px) 0;transition:translate .18s var(--snap)}
+.tempo svg{display:block;pointer-events:none;transition:translate .2s var(--snap)}
+.projecting .board-tools .tempo button:focus-visible{outline:2px solid var(--label);outline-offset:2px;z-index:2}
+@media(hover:hover){.projecting .board-tools .tempo button:hover:enabled{background:var(--accent);color:var(--ink)}.tempo .speed-back:hover svg{translate:-2px 0}.tempo .speed-forward:hover svg{translate:2px 0}}
+.projecting .board-tools .tempo button:active:enabled{background:var(--label);color:var(--paper-local)}
+@media(max-width:900px){.board-tools .tempo{--arrow:30px;--dial:46px;margin-inline:2px}}
+@media(max-width:470px){.board-tools .tempo{--arrow:29px;--dial:42px;margin-inline:1px}.projecting .board-tools .tempo .speed{font-size:12px}.tempo svg{width:14px;height:14px}.projecting .board-heading h3{line-height:1.02;text-wrap:balance}}
+@media(max-width:365px){.board-tools .tempo{--arrow:26px;--dial:40px}.projecting .board-tools{gap:2px}.projecting .board-head{column-gap:4px}.projecting .board-heading h3{font-size:12px;overflow-wrap:anywhere}}
 .projecting .board-tools button{cursor:pointer}.projecting .board-tools button:disabled{cursor:default}
 .projecting .board-readout .wire-key{display:none}.projecting .board-readout{grid-template-columns:auto minmax(0,1fr)}
 .projecting .board-foot .current-handoff b{font-size:clamp(11px,1vw,16px)}.projecting .board-foot .current-handoff span{font-size:clamp(12px,1.06vw,18px)}
@@ -844,7 +863,7 @@ html:not([data-still]) .map-person:is(:hover,:focus-visible){scale:1.14;rotate:-
 .actor-line{position:absolute;bottom:0;left:0;height:3px;width:100%;background:var(--darkAccent);transform-origin:left center;pointer-events:none}
 .take-frame .drive-state{font-size:clamp(10px,.93cqw,16px)}.drive-state>i{font-style:normal}
 .take-role .actor-card{position:relative}.projecting .graph-world .station-crown .phase-art,.projecting .graph-world .station-no,.projecting .graph-world .packet>span{animation:none!important}
-@container(max-width:660px) and (min-height:330px){.take-frame .drive-state{font-size:9px;top:107%}.exposure-table .drive{align-self:center;top:-7px}.take-frame .file-board:before{width:56%}}
+@container(max-width:660px) and (min-height:330px){.take-frame .drive-state{font-size:9px;top:107%}.exposure-table .drive{align-self:center;top:-7px}.exposure-table .file-board:before{width:56%}}
 @container(max-width:660px) and (min-height:330px) and (max-height:495px){.take-frame .drive-state{display:none}.exposure-table .drive{top:0}}
 @media(max-width:895px){.projecting .board-heading h3{font-size:clamp(18px,3.13vw,26px)}}
 @media(max-width:600px){.projecting .board-heading h3{font-size:clamp(13px,3.85vw,18px)}}
@@ -863,8 +882,7 @@ html:not([data-still]) .map-person:is(:hover,:focus-visible){scale:1.14;rotate:-
 .take-rail input:active::-webkit-slider-thumb{scale:1.18}.projecting .board-foot .current-handoff{transform:translateY(2px)}
 @media(max-width:760px){.take-seek{left:16px;right:16px;gap:8px}.take-seek span{display:none}.take-seek output{font-size:9px}}
 @media(max-height:536px){.take-seek{height:16px}.take-rail input::-webkit-slider-thumb{margin-top:1px}.take-seek span{display:none}.projecting .board-foot .current-handoff{transform:translateY(3px)}}
-@container(max-width:660px) and (min-height:330px) and (max-height:495px){.file-seal,.exposure-table.micro .file-seal{top:-19px;right:-1px;font-size:13px;rotate:-6deg}.file-tab{width:48%;white-space:normal;line-height:1.02}}
-@container(max-height:275px){.file-seal,.exposure-table.micro .file-seal{top:-17px;right:0;font-size:12px;rotate:-5deg}}
+@container(max-width:660px) and (min-height:330px) and (max-height:495px){.file-tab{width:48%;white-space:normal;line-height:1.02}}
 
 /* A real contact strip and a travelling magnifier on the photographic plate. */
 .contact-sheet{width:min(100%,447px);margin-top:clamp(23px,3.1vh,40px);transform:rotate(-1.05deg);position:relative;color:var(--ink)}
@@ -2727,28 +2745,54 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         seek.value=String(clamp(Number(seek.value)+sign*500000/reel.duration,0,1000));seekShot();
       }
     });
-    const rate=button(tools,'Скорость прогона','1×','speed',cycleSpeed);
+    const rates=[1,1.5,2],startTempo=rates.indexOf(1.5);
+    let tempo=startTempo,reel=null;
+    const gearbox=add(tools,'div','tempo');
+    gearbox.setAttribute('role','group');gearbox.setAttribute('aria-label','Скорость прогона');
+    const rateStep=delta=>{
+      const back=delta<0;
+      const key=button(gearbox,back?'Предыдущая скорость':'Следующая скорость','',back?'speed-back':'speed-forward',()=>shiftSpeed(delta));
+      const icon=vector('svg',{viewBox:'0 0 16 16',width:16,height:16,'aria-hidden':'true',focusable:'false'},key);
+      vector('path',{d:back?'M10.5 2.7 5 8l5.5 5.3':'M5.5 2.7 11 8l-5.5 5.3',stroke:'currentColor','stroke-width':2,fill:'none'},icon);
+      return key;
+    };
+    const slower=rateStep(-1),rate=button(gearbox,'Скорость прогона','','speed',()=>shiftSpeed(1)),faster=rateStep(1);
     const leave=button(tools,'Завершить прогон и вернуться к схеме','×','leave-reel',()=>{stop();play.focus({preventScroll:true});});
     const announcer=add(pin,'span','take-live');announcer.setAttribute('role','status');announcer.setAttribute('aria-atomic','true');
-    const rates=[1,.65,1.5];let tempo=0,reel=null;
     const mix=(a,b,t)=>a+(b-a)*t;
     function phaseName(phase,stage,k){
       const several=phase.members.length>1;
       const order=stage.phases.length===1?'':k===0?'Сначала':k===stage.phases.length-1?'Затем':'Фаза '+number(k+1);
       return [order,several?'Параллельно':''].filter(Boolean).join(' · ')||'Исполнитель';
     }
-    function cycleSpeed(){
-      tempo=(tempo+1)%rates.length;
-      const label=String(rates[tempo]).replace('.',',')+'×';rate.textContent=label;
-      rate.title='Скорость: '+label+'. Изменить темп';rate.setAttribute('aria-label',rate.title);announcer.textContent=rate.title;
+    // Charge the time before a click at the old rate. A slow drawing frame
+    // must not turn 1.5× into 1×. Only bound long stalls (e.g. a sleeping Mac);
+    // hiding the tab already freezes the reel in the visibility handler.
+    function advanceClock(r,now){
+      if(now<=r.frameTime)return;
+      if(r.frameTime)r.elapsed+=Math.min(400,now-r.frameTime)*rates[tempo];
+      r.frameTime=now;
     }
+    function shiftSpeed(delta){
+      if(delta&&reel&&!reel.paused&&reel.frameTime)advanceClock(reel,performance.now());
+      const offset=d=>(tempo+d+rates.length)%rates.length;
+      const label=n=>String(rates[n]).replace('.',',')+'×';
+      tempo=delta?offset(delta):startTempo;
+      const value=label(tempo),prev=label(offset(-1)),next=label(offset(1));
+      rate.textContent=value;gearbox.dataset.gear=String(tempo);
+      for(const [key,title] of [[slower,'Предыдущая скорость: '+prev],[rate,'Скорость: '+value+'. Переключить на '+next],[faster,'Следующая скорость: '+next]]){
+        key.title=title;key.setAttribute('aria-label',title);
+      }
+      if(delta)announcer.textContent='Скорость: '+value;
+    }
+    shiftSpeed(0);
     function transport(){
       const playing=reel&&!reel.paused;
       play.textContent=playing?'Ⅱ':'▶';play.dataset.caption=playing?'Пауза':reel?'Дальше':'Прогон';
       play.title=playing?'Пауза':reel?'Продолжить с этого места':'Прогон по этапам';
       play.setAttribute('aria-label',play.title);play.setAttribute('aria-pressed',String(Boolean(playing)));
       pin.classList.toggle('held',Boolean(reel?.paused));pin.classList.toggle('projecting',!!reel);
-      rate.hidden=leave.hidden=table.hidden=scrub.hidden=!reel;
+      gearbox.hidden=leave.hidden=table.hidden=scrub.hidden=!reel;
       world.inert=!!reel;
     }
     transport();
@@ -2776,6 +2820,38 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const w=node.offsetWidth,h=node.offsetHeight;
       return {x:l+w/2,y:t+h/2,l,t,w,h,r:l+w,b:t+h};
     }
+    // One registration seal, drawn once and carried by the same folder all the way.
+    function binderySeal(host,stepNumber){
+      const seal=add(host,'div','file-seal');seal.setAttribute('aria-hidden','true');
+      const art=vector('svg',{viewBox:'0 0 244 68',focusable:'false'},seal);
+      const shape=(d,fill,stroke='none',weight=1,target=art)=>vector('path',{d,fill,stroke,'stroke-width':weight,'stroke-linejoin':'round'},target);
+      const stock='#fff9df',key='#1d1b18',foil='var(--accent)';
+      const die='M33 7H229L231 9Q231 16 240 17V51Q231 52 231 59L229 61H33Z';
+      shape(die,key,stock,2.6);shape(die,'none',key,1.15);
+      shape('M38 11H227Q229 18 236 20V48Q229 50 227 57H38','none',stock,1.35);
+      const collar=vector('g',{fill:foil},art);
+      for(let k=0;k<6;k++)vector('path',{d:`M${63+5*k} 14 l4 0 -3 5 h-4Z M${201+5*k} 14 l4 0 -3 5 h-4Z`},collar);
+      const caption=(s,x,y,cls,fill)=>{const el=vector('text',{x,y,class:cls,fill,'text-anchor':'middle'},art);el.textContent=s;return el;};
+      caption('NWORK   /   '+number(index+1)+'·'+number(stepNumber),145,20,'die-index',foil);
+      const mark=caption('СОБРАНО',143,49,'die-word',stock);
+      mark.setAttribute('textLength','154');mark.setAttribute('lengthAdjust','spacingAndGlyphs');
+      shape('M63 53H221','none',foil,1.4);
+      const wheel=vector('g',{class:'die-wheel'},art);
+      const polar=(n,phase,r)=>{const a=(n+phase)*Math.PI/12;return [(34+Math.cos(a)*r).toFixed(2),(34+Math.sin(a)*r).toFixed(2)].join(',')};
+      let edge='',petals='',teeth='';
+      for(let i=0;i<24;i++){
+        edge+=(i?'L':'M')+polar(i,0,30.2)+'L'+polar(i,.39,33)+'L'+polar(i,.62,33);
+        petals+='M'+polar(i,0,24.7)+'Q'+polar(i,.47,30)+' '+polar(i,1,24.7);
+        teeth+='M'+polar(i,0,20.3)+'L'+polar(i,0,23.8);
+      }
+      shape(edge+'Z',foil,key,1.7,wheel);shape(petals,'none',key,1.1,wheel);
+      for(const [radius,fill,stroke,sw] of [[25,'none',key,1.4],[20.2,key,key,1],[17,'none',foil,.9]])vector('circle',{cx:34,cy:34,r:radius,fill,stroke,'stroke-width':sw},wheel);
+      shape(teeth,'none',key,1.2,wheel);
+      const check=shape('M23.5 33.6L31.4 41.5L45.4 26.6','none',foil,5.3);check.setAttribute('stroke-linejoin','miter');
+      const rays=vector('g',{class:'die-rays',stroke:'var(--label)','stroke-width':1.6,fill:'none'},art);
+      for(const i of [10,12,14,16,18,20,22])shape('M'+polar(i,0,36)+'L'+polar(i,0,i%4===0?46:42),'none','var(--label)',1.6,rays);
+      return {seal,wheel,rays};
+    }
     function placeShot(r){
       const {desk,out,rack,cabinet,dial,players,header}=r;
       const W=table.clientWidth,H=table.clientHeight;
@@ -2790,9 +2866,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const single=table.classList.contains('single');
       const rect=n=>boundsOf(n,table),source=n=>boundsOf(n,world);
       const ring=rect(dial),paper=rect(cabinet),end=source(groups[r.i+1]?.nodes[0]||finishCard);
-      const sheet=rect(r.dispatch),from=source(r.g.packet);
+      const from=source(r.g.packet);
+      const face=rect(r.front.querySelector('b')),slug=rect(r.front.querySelector('.file-tag'));
+      const sealW=clamp(paper.w*.49,Math.min(104,paper.w*.55),232),sealH=sealW*68/244;
+      const sealX=paper.r-sealW*.475;
+      const headroom=slug.w&&slug.r>sealX-sealW*.5-3?slug.t:face.t;
+      const sealY=Math.min(paper.t+paper.h*.044,headroom-sealH*.63-2);
+      r.imprint={x:sealX-paper.l,y:sealY-paper.t,w:sealW,h:sealH};
+      // The berth keeps the layout stable as the actual folder lifts out.
+      const size=getComputedStyle(cabinet);
+      r.dispatch.style.width=size.width;r.dispatch.style.height=r.berth.style.height=size.height;
       const cap=rect(header);
-      Object.assign(r,{W,H,portrait,single,ring,paper,end,sheet,from,cap,stamp:source(r.g.art),heading:source(r.g.crown)});
+      Object.assign(r,{W,H,portrait,single,ring,paper,end,from,cap,stamp:source(r.g.art),heading:source(r.g.crown)});
       for(const p of players){p.box=rect(p.el);p.origin=source(p.node);}
       const tracks=vector('svg',{class:'transfer-lines',width:W,height:H,viewBox:`0 0 ${W} ${H}`,'aria-hidden':true},table);
       const curve=(a,b,c,d,t)=>{const s=1-t;return s*s*s*a+3*s*s*t*b+3*s*t*t*c+t*t*t*d;};
@@ -2884,11 +2969,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       r.light=add(gate,'i','drive-glint');
       for(let n=0;n<8;n++)r.blades.push(add(gate,'i','drive-blade'));
       r.signal=add(dial,'div','drive-state');
-      const out=r.out=add(desk,'div','out-rack'),cabinet=r.cabinet=add(out,'div','file-cabinet');
-      add(cabinet,'i','file-board');add(cabinet,'small','file-tab','На выходе');
+      const out=r.out=add(desk,'div','out-rack'),berth=r.berth=add(out,'div','file-berth');
+      const cabinet=r.cabinet=add(berth,'div','file-cabinet');
+      add(cabinet,'i','file-board');r.tab=add(cabinet,'small','file-tab','На выходе');
       for(let j=0;j<Math.min(3,r.players.length);j++)r.liners.push(add(cabinet,'i','file-liner'));
       r.front=add(cabinet,'div','file-front');add(r.front,'small','file-tag',route.nav+' / '+number(i+1));
-      add(r.front,'b','',step.packet);r.seal=add(cabinet,'span','file-seal','СОБРАНО');
+      add(r.front,'b','',step.packet);Object.assign(r,binderySeal(cabinet,i+1));
       const after=steps[i+1];
       r.sendTo=add(out,'div','relay-note');add(r.sendTo,'small','',after?'Дальше '+number(i+2)+' →':'Итог →');
       add(r.sendTo,'span','',after?.name||route.output);
@@ -2896,11 +2982,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         const target=steps.findIndex(t=>t.id===b.to),line=add(out,'div','route-other');
         add(line,'span','',b.label+' → ');add(line,'b','',number(target+1)+' '+steps[target].name);return line;
       });
-      const dispatch=r.dispatch=add(table,'div','dispatch-card');dispatch.setAttribute('aria-hidden','true');
-      add(dispatch,'small','',after?'В этап '+number(i+2)+' →':'К результату →');add(dispatch,'b','',step.packet);
-      const holdTime=clamp(2270+step.packet.length*32+step.handoff.length*8,3150,4900)+r.alts.reduce((t,el)=>t+Math.max(1530,el.textContent.length*38),0);
-      r.arrival=r.press+1390;r.depart=r.arrival+holdTime;r.roll=r.depart+810;
-      r.duration=motion.matches?r.depart:r.roll+clamp(1850+(stops[i+1]-stops[i])*.84,2100,3200);
+      r.dispatch=add(table,'div','dispatch-card');r.inFlight=false;
+      r.destination=after?'В этап '+number(i+2)+' →':'К итогу →';
+      // Show the handoff and branches during binding, not in a static wait
+      // after it. At the exact frame the die lands, the carrier takes over.
+      r.arrival=r.press+1070;r.depart=r.press+1440;r.roll=r.depart+780;
+      r.duration=motion.matches?r.depart+400:r.roll+clamp(1850+(stops[i+1]-stops[i])*.84,2100,3200);
       placeShot(r);table.dataset.duration=String(Math.round(r.duration));
       ticks.replaceChildren();
       for(const at of [...r.players.map(p=>p.start),r.press,r.arrival,r.depart]){
@@ -2919,13 +3006,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const enter=quiet?1:smooth(0,810,t),retire=quiet?0:smooth(depart,roll,t),spread=enter*(1-retire);
       const move=quiet?0:smooth(roll,duration,t);
       const collect=quiet?Number(t>=press):smooth(press-400,press+440,t);
-      const bind=quiet?Number(t>=arrival):smooth(press+690,arrival-90,t);
-      const printed=quiet?Number(t>=arrival):smooth(arrival-280,arrival,t);
+      const bind=quiet?Number(t>=arrival):smooth(press+690,depart-115,t);
+      const printed=quiet?Number(t>=depart):smooth(arrival,depart,t);
+      const hit=quiet?0:Math.sin(Math.PI*smooth(depart-65,depart+155,t));
       const focused=players.findLast(p=>t>=p.start)||players[0];
-      const cue=t<press?(t<focused.end?'role':'merge'):t<arrival?'print':t<depart?'read':'send';
+      const cue=t<press?(t<focused.end?'role':'merge'):t<arrival?'print':t<depart?'stamp':'send';
       if(pin.dataset.cue!==cue)pin.dataset.cue=cue;
       const nextPhase=players.find(p=>p.phase>focused.phase);
-      const title=cue==='role'?(focused.optional?'По условию':r.g.phases[focused.phase].members.length>1?'Параллельно':r.g.phases.length>1?'Фаза '+number(focused.phase+1):'В работе'):cue==='merge'?(nextPhase?'Передача':'Сведение'):cue==='print'?'Сборка':cue==='read'?'На выходе':'Передача';
+      const title=cue==='role'?(focused.optional?'По условию':r.g.phases[focused.phase].members.length>1?'Параллельно':r.g.phases.length>1?'Фаза '+number(focused.phase+1):'В работе'):cue==='merge'?(nextPhase?'Передача':'Сведение'):cue==='print'?'Сборка':cue==='stamp'?'Печать':'Передача';
       if(r.lastTitle!==title||r.lastFocus!==focused||r.lastCue!==cue){
         r.signal.textContent=title;r.lastTitle=title;r.lastFocus=focused;r.lastCue=cue;
         const next=steps[i+1]?.name||route.output;
@@ -2989,17 +3077,27 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         r.light.style.transform=`translateX(${(smooth(press+295,press+1240,t)*2.12-1.08)*100}%)`;
         for(const [k,blade] of r.blades.entries())blade.style.transform=`rotate(${k*45+aperture*43}deg) translateY(${(-62*(1-aperture)).toFixed(2)}%)`;
         r.front.style.transform=`rotateX(${(-17*(1-bind)*enter).toFixed(2)}deg)`;
-        r.cabinet.style.transform=`translateY(${(Math.sin(Math.PI*printed)*5).toFixed(1)}px) rotate(${(-.92*Math.sin(Math.PI*printed)).toFixed(2)}deg)`;
+        r.cabinet.style.transform=`translateY(${(hit*4).toFixed(1)}px) rotate(${(-.8*hit).toFixed(2)}deg)`;
         for(const [j,liner] of r.liners.entries()){
           const stuff=smooth(press+520+j*125,press+930+j*125,t);
           const a=stuff*(1-bind);
           liner.style.transform=`translateY(${-a*21-4*stuff}%) rotate(${(j-1)*a*6+stuff*1.8}deg)`;
         }
-        r.seal.style.transform=`scale(${(1+Math.pow(1-printed,2)*1.35-.075*Math.sin(printed*Math.PI)).toFixed(3)})`;
       }else{
         for(const b of r.blades)b.hidden=true;r.light.hidden=true;
       }
-      r.seal.style.opacity=String(printed);
+      // Keep the seal attached through the handoff; no duplicate badge or
+      // independent CSS timer. The effect must reverse on every seek.
+      const imprint=r.imprint;
+      let sx=imprint.x,sy=imprint.y,sw=imprint.w,angle=-8,alpha=quiet?printed:smooth(.04,.63,printed);
+      if(printed>0&&!quiet){
+        const gap=1-printed;
+        sy-=gap*gap*imprint.h*.43;sw*=1+gap*gap*.39-hit*.045;angle-=gap*6;
+        r.wheel.style.transform=`rotate(${(-23*gap).toFixed(2)}deg)`;
+        const burst=smooth(depart-38,depart+330,t);
+        r.rays.style.opacity=String(Math.sin(Math.PI*burst)*.85);
+        r.rays.style.transform=`scale(${.92+burst*.45})`;
+      }
       r.sendTo.style.opacity=String(.8+.2*bind);for(const alt of r.alts)alt.style.opacity=String(.86+.14*printed);
       const progress=t/duration;
       film.style.transform=`scaleX(${progress.toFixed(5)})`;
@@ -3010,29 +3108,39 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         const place=cueTime(t)+' / '+cueTime(duration);
         elapsedLabel.textContent=place;seek.setAttribute('aria-valuetext',title+', '+place);r.second=second;r.say=title;
       }
-      if(t<depart)r.dispatch.style.opacity='0';
-      if(!quiet&&t>=depart){
+      // There is only one physical folder. Detach it from the page at
+      // contact, and put it back if the playhead crosses the cut in reverse.
+      const airborne=!quiet&&t>=depart;
+      if(airborne!==r.inFlight){
+        (airborne?r.dispatch:r.berth).append(r.cabinet);
+        r.tab.textContent=airborne?r.destination:'На выходе';r.inFlight=airborne;
+        r.dispatch.style.opacity=airborne?'1':'0';
+      }
+      if(airborne){
         const rail=mix(r.inset,r.outset,move);
         if(t>=roll)jumpX(rail,false,true);
-        // Match the folder face, float it over the actual cable run, then
-        // deposit it into the first rack. The large label stays legible in flight.
-        const launch=smooth(depart,roll,t),dwell=1-smooth(.77,1,move);
+        const launch=retire,dwell=1-smooth(.77,1,move);
         const travel=smooth(.04,.96,move),rise=Math.sin(Math.PI*travel);
-        const left=clamp(r.from.x-r.inset,r.sheet.w*.55,W-r.sheet.w*.55);
-        const right=clamp(r.end.x-r.outset,r.sheet.w*.54,W-r.sheet.w*.54);
-        const bend=Math.max(0,Math.min(W*.31,510,W-r.sheet.w*.58-Math.max(left,right)-10));
-        const x=mix(paper.x,mix(left,right,travel)+bend*rise,launch);
-        const y=mix(paper.y,mix(Math.min(H-r.sheet.h*.7,r.from.y),r.end.y,travel)-H*.38*rise,launch);
-        const scale=mix(Math.min(1.34,paper.w/r.sheet.w),.81+.23*rise,launch)*(.48+.52*dwell);
-        r.dispatch.style.transform=`translate3d(${clamp(x,14,W-14).toFixed(1)}px,${clamp(y,r.sheet.h*.63,H-r.sheet.h*.63).toFixed(1)}px,0) translate(-50%,-50%) rotate(${(2-9*launch+12*travel).toFixed(2)}deg) scale(${scale.toFixed(3)})`;
-        r.dispatch.style.opacity=String(smooth(0,.48,launch)*dwell);
+        const left=clamp(r.from.x-r.inset,paper.w*.48,W-paper.w*.48);
+        const right=clamp(r.end.x-r.outset,paper.w*.48,W-paper.w*.48);
+        const bend=Math.max(0,Math.min(W*.31,510,W-paper.w*.48-Math.max(left,right)-10));
+        const scale=mix(1,(r.portrait?.86:.69)+.14*rise,launch)*(.54+.46*dwell);
+        const tilt=-8*launch+11*travel;
+        const edgeX=Math.min(W/2,(paper.w*.52+paper.h*.065)*scale+1);
+        const edgeY=Math.min(H/2,(paper.h*.5+paper.w*.064+imprint.h*.52)*scale+4);
+        const x=mix(paper.x,clamp(mix(left,right,travel)+bend*rise,edgeX,W-edgeX),launch);
+        const y=mix(paper.y,clamp(mix(r.from.y,r.end.y,travel)-H*.38*rise,edgeY,H-edgeY),launch);
+        r.dispatch.style.transform=`translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) translate(-50%,-50%) rotate(${tilt.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+        r.dispatch.style.opacity=String(dwell);
       }
+      if(r.seal.hidden===(alpha>0))r.seal.hidden=alpha===0;
+      r.seal.style.opacity=String(alpha);
+      if(alpha>0)r.seal.style.transform=`translate3d(${sx.toFixed(2)}px,${sy.toFixed(2)}px,0) translate(-50%,-50%) rotate(${angle.toFixed(2)}deg) scale(${(sw/244).toFixed(5)})`;
     }
     function project(now){
       autoplay=0;const r=reel;if(!r||r.paused)return;
       if(document.hidden){hold(true);return;}
-      if(r.frameTime)r.elapsed+=clamp(now-r.frameTime,0,90)*rates[tempo];
-      r.frameTime=now;
+      advanceClock(r,now);
       if(r.elapsed>=r.duration){startShot(r.i+1);return;}
       if(!motion.matches||Math.floor(r.elapsed/100)!==r.lastT){
         exposeShot(r,r.elapsed);r.lastT=Math.floor(r.elapsed/100);
@@ -3043,6 +3151,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if(reel){hold(!reel.paused);return;}
       if(!travel||!stops.length||document.hidden)return;
       if(activePlayer)activePlayer();
+      shiftSpeed(0);
       startShot(active<0||active>=steps.length?0:active);
     }
     function advance(delta){if(reel)startShot(reel.i+delta,reel.paused);else go(active+delta);}
@@ -3053,6 +3162,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     pin.addEventListener('keydown',e=>{
       if(!reel||e.altKey||e.metaKey||e.ctrlKey)return;
       if(e.key==='Escape'){e.preventDefault();stop();play.focus({preventScroll:true});return;}
+      if(gearbox.contains(e.target)&&['ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(e.key)){
+        e.preventDefault();e.stopPropagation();shiftSpeed(e.key==='ArrowLeft'||e.key==='ArrowDown'?-1:1);return;
+      }
       if(e.target!==seek&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){
         e.preventDefault();e.stopPropagation();advance(e.key==='ArrowLeft'?-1:1);return;
       }
