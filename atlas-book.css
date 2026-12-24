@@ -79,7 +79,7 @@ button>*,.prop,.boards,#lift,#nib,.access{pointer-events:none}img{-webkit-user-d
 .frontis{min-height:0;flex:1;display:flex;flex-direction:column;align-items:flex-start;padding:3cqw 0 1.55cqw}
 .chapter-title{font:400 5.82cqw/1.27 var(--serif);letter-spacing:-.069em;max-width:100%;text-wrap:balance;margin:-.24cqw 0 -.26cqw -.16cqw;overflow-wrap:anywhere}
 .chapter-title.long{font-size:4.85cqw;letter-spacing:-.064em}
-.plate-bay{flex:1;align-self:stretch;min-height:0;position:relative;margin-block:1.3cqw 1.55cqw;isolation:isolate;background:var(--paper)}
+.plate-bay{flex:1;align-self:stretch;min-height:0;position:relative;margin-block:1.3cqw 1.55cqw}
 .plate,.guilloche{position:absolute;inset:0;height:100%;width:100%;object-fit:contain;display:block}
 .plate{mix-blend-mode:multiply;filter:grayscale(1) contrast(1.045)}.night .plate{mix-blend-mode:screen;filter:grayscale(1) contrast(1.05) invert(1)}
 .guilloche{stroke-width:.47;stroke-linecap:round}
