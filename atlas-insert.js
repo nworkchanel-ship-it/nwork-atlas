@@ -276,6 +276,7 @@ const pickup=(()=>{
   // completes the same path backwards while the real dialog closes now.
   function returningCopy(box,cover){
     const sheet=el('div','paper-dialog cut-return');
+    sheet.classList.toggle('ink-note',leaflet.classList.contains('ink-note'));
     for(const child of leaflet.children)sheet.append(child.cloneNode(true));
     // IDs live exclusively on the real note. Copy only the title and footer
     // rules that would otherwise be lost, and keep the reading position.
@@ -369,7 +370,9 @@ const pickup=(()=>{
   function take(button){
     const tilt=button.firstElementChild.style.transform;
     reset();slot=[...insert.querySelectorAll('[data-terminal]')].indexOf(button);
-    stageNote(Number(button.dataset.terminal),button.dataset.person,{settle,fold,unfold:()=>move(false,tilt)});
+    stageNote(Number(button.dataset.terminal),button.dataset.person,{
+      ink:button.classList.contains('ink-block'),settle,fold,unfold:()=>move(false,tilt)
+    });
   }
   // A second action never waits for a visual return. In particular, Escape
   // can immediately put the sheet back, and another node can be picked up.
@@ -639,9 +642,12 @@ function fibrousEdge(key,sheet,shade){
   anchors.push([W,13+20*rnd()]);anchors.sort((a,b)=>a[0]-b[0]);
   for(let i=1;i<anchors.length;i++)split(...anchors[i-1],...anchors[i]);
   points.push(anchors.at(-1));
-  const clip=points.map(([x,y])=>`${(100*x/W).toFixed(3)}% calc(var(--tear-h)*${(y/H).toFixed(4)})`);
-  const cut=`polygon(0 100%,${clip.join(',')},100% 100%)`;
-  for(const node of [sheet,shade])node.style.setProperty('--deckle',cut);
+  // Mirror only the cut on the reverse, never the printed words.
+  function cut(samples,back){
+    const clip=samples.map(([x,y])=>`${(100*(back?W-x:x)/W).toFixed(3)}% calc(var(--tear-h)*${(y/H).toFixed(4)})`);
+    return `polygon(0 100%,${clip.join(',')},100% 100%)`;
+  }
+  const edges=[cut(points,false),cut([...points].reverse(),true)];
   const stub=points.filter((_,i)=>i%3===0||i===points.length-1).map(([x,y])=>`${(100-y*.0524).toFixed(2)}% ${(100-100*x/W).toFixed(2)}%`);
   pages.style.setProperty('--stub',`polygon(100% 100%,${stub.join(',')},100% 0)`);
   const lip=sheet.parentElement.querySelector('.torn-edge')||el('canvas','torn-edge');
@@ -675,7 +681,12 @@ function fibrousEdge(key,sheet,shade){
       g.strokeStyle=rnd()<.78?'#fffef6bc':'#b0a48b73';g.lineWidth=.55+1.4*rnd();g.stroke();
     }
   }
-  selvage={key,lip,gap,shade,profile:points.map(([x,y])=>[x/W,y/H])};
+  selvage={key,lip,gap,sheet,shade,edges};
+}
+function faceEdge(back){
+  const {sheet,shade,edges}=selvage;
+  for(const node of [sheet,shade])node.style.setProperty('--deckle',edges[back?1:0]);
+  selvage.back=back;
 }
 // Ease the moving penumbra down to the resting contact shadow, in either direction.
 function shadowFocus(t){
@@ -683,30 +694,30 @@ function shadowFocus(t){
   selvage.shade.style.setProperty('--tear-blur',blur.toFixed(2)+'px');
 }
 // Punch out the missing paper before uploading the impression. Its alpha is
-// also the template for the unprinted face, even while the paper is folding.
+// the template for the unprinted face during the tear and the return.
 function tearImprint(ctx,width,depth){
   const {lip,gap}=selvage;
-  ctx.save();ctx.scale(width/lip.width,depth/lip.height);
+  ctx.save();
+  if(selvage.back){ctx.translate(width,0);ctx.scale(-1,1);}
+  ctx.scale(width/lip.width,depth/lip.height);
   ctx.globalCompositeOperation='destination-out';ctx.fill(gap);
   ctx.globalCompositeOperation='source-over';ctx.drawImage(lip,0,0);ctx.restore();
 }
-
 // One transient piece of paper. Textures are the printed faces, not a video.
 // UV is fixed to the material. The tear advances down the binding. On turning,
 // portrait paper rotates a quarter turn in its own plane to expose the landscape
-// drawing on its back. The second motion crushes that same drawing into a ball.
+// drawing on its back.
 const vertexSource=`#version 300 es
 precision highp float;
 precision highp int;
-layout(location=0) in vec4 seed;
+layout(location=0) in vec2 seed;
 uniform vec2 viewport;
 uniform vec4 startRect, finishRect;
 uniform float phase;
-uniform int crush, binding;
+uniform int binding;
 out vec2 uv;
 out vec3 location3;
 out float inkShade;
-out vec4 folds;
 const float PI=3.141592654;
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 float sm(float a,float b,float x){return smoothstep(a,b,x);}
@@ -739,61 +750,9 @@ vec3 pull(vec2 p,float t){
   inkShade=1.-.09*wave-.07*tension*bound;
   return pt+vec3(centre,0.);
 }
-vec3 fold(vec2 p,float t){
-  vec2 size=finishRect.zw;float k=min(size.x,size.y);
-  float edge=length(p);
-  float angle=atan(p.y+.0001,p.x+.0001);
-  float seed1=seed.z-.5,seed2=seed.w-.5;
-  float crimp=sm(.018,.31,t+edge*.042);
-  float grab=sm(.035,.64,t+.047*sin(angle*3.+1.1)+.044*(edge-.34));
-  float ball=sm(.385,.707,t), fly=sm(.644,1.,t);
-  float press=sm(.0,.42,t), curl=sin(PI*grab);
-  float radius=k*(.124-.021*sm(.54,.73,t));
-  // Fixed crease fields: changing time moves the material, not random noise.
-  float a=12.*p.x+5.*p.y+.54*sin(11.*p.y), b=13.*p.y-4.*p.x;
-  float c=7.*p.y-5.*p.x, d=9.*p.x+13.*p.y+1.55*cos(c);
-  float f=23.*p.x-31.*p.y+1.24*sin(9.*p.x);
-  float broad=sin(a)*cos(b), corner=abs(sin(d))-.56, fine=abs(sin(f))-.47;
-  float crease=broad*.65+fine*.49+corner*.42+seed1*.18;
-  // Short creases die out along the folds; reserve the hard crinkles for the ball.
-  float taper=.58+.39*sin(a+b+.7*cos(d));
-  float fineAngle=f+.83*sin(b)+.49*cos(d)+.16*seed2, ridge=sin(fineAngle);
-  float relief=.65*broad+.42*corner+.42*taper*(abs(ridge)-.59);
-  vec3 q=vec3(p*size,0.);
-  q.xy*=1.-grab*.79;
-  q.xy+=k*vec2(sin(p.y*17.+p.x*4.2),cos(11.*p.x-p.y*4.))*(.028*curl);
-  q.xy+=k*.003*vec2(seed1,seed2)*grab;
-  q.z=k*(.045*press+.05*crimp*relief+.124*curl*(.6*broad+.34*corner+.018*seed1)+.18*edge*curl);
-  q.xy=rot(-.285*grab+.024*crimp)*q.xy;
-  float lat=edge*5.92+.24*broad+.044*seed2;
-  float lon=angle+edge*.94+.166*fine+.033*seed1;
-  vec3 sphere=vec3(sin(lat)*cos(lon),sin(lat)*sin(lon),cos(lat));
-  sphere*=radius*(1.+.223*crease+.065*seed1);
-  sphere.xy=rot(-.17-1.94*fly)*sphere.xy;
-  sphere.yz=rot(-.91*ball-3.2*fly)*sphere.yz;
-  sphere.z+=radius;
-  q=mix(q,sphere,ball);
-  vec2 centre=finishRect.xy;
-  centre.x+=k*(.075*grab+.235*fly-.038*sin(PI*press));
-  centre.y+=k*(-.065*curl-.064*ball)+(viewport.y-centre.y+1.93*radius)*fly*fly;
-  q.z+=k*(.087*curl+.08*ball*(1.-fly));
-  // Shade the continuous sheet, not each triangle. Only the tight wad needs face normals.
-  vec2 db=vec2(-4.,13.), dd=vec2(9.,13.)-1.55*sin(c)*vec2(-5.,7.);
-  vec2 slope=cos(a)*cos(b)*vec2(12.,5.+5.94*cos(11.*p.y))-sin(a)*sin(b)*db;
-  vec2 df=vec2(23.+11.16*cos(9.*p.x),-31.)+.83*cos(b)*db-.49*sin(d)*dd;
-  vec2 grad=(.0325*crimp+.0744*curl)*slope+(.021*crimp+.042*curl)*sign(sin(d))*cos(d)*dd;
-  grad+=.021*crimp*taper*sign(ridge)*cos(fineAngle)*df;
-  vec3 normal=normalize(vec3(-grad*k/size,1.-.79*grab));
-  float matte=.79+.27*dot(normal,normalize(vec3(-.49,-.55,1.)));
-  inkShade=mix(matte*(.967+.135*relief),.85+.195*crease,ball);
-  float shoulder=.6+.37*sin(b-a+.8*ridge);
-  folds=vec4(sin(d)+.057*seed1,ridge,shoulder*cos(d),taper*cos(fineAngle));
-  return q+vec3(centre,0.);
-}
 void main(){
-  uv=seed.xy;
-  folds=vec4(0.);
-  vec3 q=crush==1?fold(uv-.5,phase):pull(uv-.5,phase);
+  uv=seed;
+  vec3 q=pull(uv-.5,phase);
   location3=q;
   vec2 xy=q.xy/viewport*2.-1.;
   float D=2.35*max(viewport.x,viewport.y);
@@ -806,9 +765,8 @@ precision highp int;
 in vec2 uv;
 in vec3 location3;
 in float inkShade;
-in vec4 folds;
 uniform sampler2D recto,verso;
-uniform int crush,binding;
+uniform int binding;
 uniform float phase;
 out vec4 frag;
 float grain(vec2 st){vec3 q=fract(vec3(st.xyx)*vec3(.11369,.13787,.09987));q+=dot(q,q.yzx+19.19);return fract((q.x+q.y)*q.z);}
@@ -816,36 +774,26 @@ void main(){
   vec3 N=normalize(cross(dFdx(location3),dFdy(location3)));
   if(N.z<0.)N=-N;
   // Both wings turn their bound edge up. The cut travels from head to tail;
-  // at rest (or when crushed) its coverage is exactly the verso imprint.
+  // at rest its coverage is exactly the verso imprint.
   vec2 reverseUV=binding==1?1.-uv.yx:uv.yx;
   float rip=smoothstep(-.059,.069,phase-.08-.283*uv.y);
   vec2 maskUV=vec2(reverseUV.x,reverseUV.y/max(.01,rip));
   vec4 a=texture(recto,uv);
   vec4 b=texture(verso,maskUV);
-  float alpha=crush==1?a.a:(rip==0.?1.:b.a);
+  float alpha=rip==0.?1.:b.a;
   if(alpha<.01)discard;
   vec3 paper=vec3(.965,.961,.929);
-  vec3 color=gl_FrontFacing?a.rgb/max(.01,a.a):(crush==1?paper:b.rgb/max(.01,b.a));
-  if(crush==0&&gl_FrontFacing&&rip>0.&&maskUV.y<.06){
+  vec3 color=gl_FrontFacing?a.rgb/max(.01,a.a):b.rgb/max(.01,b.a);
+  if(gl_FrontFacing&&rip>0.&&maskUV.y<.06){
     float fuzz=1.-textureLod(verso,maskUV-vec2(0.,.0024),0.).a;
     color=mix(color,paper,.62*fuzz*rip);
   }
-  float strength=crush==1?smoothstep(.0,.285,phase):sin(3.14159265*phase);
+  float strength=sin(3.14159265*phase);
   vec3 light=normalize(vec3(-.49,-.55,1.));
   float slope=dot(N,light);
-  if(crush==1){
-    float ball=smoothstep(.385,.707,phase);
-    // A narrow occluded seam and a softer lit shoulder on just one side.
-    vec2 seam=1.-smoothstep(vec2(0.),vec2(.15,.21),abs(folds.xy));
-    vec2 flank=clamp(folds.xy*18.,-1.,1.)*folds.zw;
-    float trough=dot(seam*abs(folds.zw),vec2(.13,.145))-dot(flank,vec2(.055,-.065));
-    float shade=inkShade*mix(.93+.115*slope,.77+.34*slope,ball)-trough*(1.-ball);
-    color*=mix(1.,min(1.04,shade),strength);
-  }else{
-    float diffuse=(.686+.423*slope)*inkShade;
-    float intensity=mix(1.,max(.28,diffuse),strength);
-    color=color*intensity+.064*strength*max(0.,1.-N.z);
-  }
+  float diffuse=(.686+.423*slope)*inkShade;
+  float intensity=mix(1.,max(.28,diffuse),strength);
+  color=color*intensity+.064*strength*max(0.,1.-N.z);
   color+=(grain(floor(uv*vec2(1200.,945.)))-.5)*.037;
   frag=vec4(color*alpha,alpha);
 }`;
@@ -863,23 +811,23 @@ function createPress(){
   gl.useProgram(program);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-  const loc=Object.fromEntries(['viewport','phase','recto','verso','binding','crush','startRect','finishRect'].map(k=>[k,gl.getUniformLocation(program,k)]));
-  // The topology is stable from first to last frame: no swimming creases.
+  const loc=Object.fromEntries(['viewport','phase','recto','verso','binding','startRect','finishRect'].map(k=>[k,gl.getUniformLocation(program,k)]));
+  // Keep the original random sequence so the tear uses the same triangulation.
   const verts=[],indices=[];let rnd=57439;
   const r=()=>((rnd=Math.imul(1664525,rnd)+0x3c6ef35f>>>0)/4294967296);
   const columns=57,rows=45;
   for(let j=0;j<=rows;j++)for(let i=0;i<=columns;i++){
     const u=(i+(i===0||i===columns?0:(r()-.5)*.6))/columns;
     const v=(j+(j===0||j===rows?0:(r()-.5)*.6))/rows;
-    verts.push(u,v,r(),r());
+    verts.push(u,v);r();r();
     if(i===columns||j===rows)continue;
     const a=j*(columns+1)+i,b=a+1,c=a+columns+1,d=c+1;
     if(r()>.5)indices.push(a,c,b,b,c,d);else indices.push(a,c,d,a,d,b);
   }
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,16,0);
+  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);
-  const textures=[];let folding;
+  const textures=[];
   function upload(unit,image){
     const tex=gl.createTexture();textures.push(tex);gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,tex);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
@@ -889,22 +837,21 @@ function createPress(){
   }
   const rect=(key,r)=>gl.uniform4f(loc[key],r.left+r.width*.5,r.top+r.height*.5,r.width,r.height);
   return {
-    prepare(front,back,origin,end,crush){
+    prepare(front,back,origin,end){
       if(gl.isContextLost())throw new Error('WebGL rendering context unavailable');
-      folding=crush;
       const w=innerWidth,h=innerHeight;
       const dpr=Math.min(devicePixelRatio||1,1.65,Math.sqrt(2450000/(w*h)));
       surface.width=Math.round(w*dpr);surface.height=Math.round(h*dpr);
       gl.viewport(0,0,surface.width,surface.height);gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
       gl.clearColor(0,0,0,0);gl.uniform2f(loc.viewport,w,h);
       rect('startRect',origin);rect('finishRect',end);
-      gl.uniform1i(loc.crush,crush?1:0);gl.uniform1i(loc.binding,front.binding||1);
-      upload(0,front);if(!crush)upload(1,back);
-      gl.uniform1i(loc.recto,0);gl.uniform1i(loc.verso,crush?0:1);
+      gl.uniform1i(loc.binding,front.binding||1);
+      upload(0,front);upload(1,back);
+      gl.uniform1i(loc.recto,0);gl.uniform1i(loc.verso,1);
       insert.append(surface);
     },
     draw(t){
-      if(!folding)shadowFocus(t);
+      shadowFocus(t);
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform1f(loc.phase,t);
       gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);
     },
@@ -913,13 +860,13 @@ function createPress(){
   };
 }
 // Canvas path for readers without WebGL. A sliced recto/verso flexes in
-// perspective. At the handoff the same imprint closes along fixed creases.
+// perspective for the tear and the return to the binding.
 function flatPress(){
   const face=el('canvas','paper-flight');face.setAttribute('aria-hidden','true');
   const g=face.getContext('2d');if(!g)return null;
   const {sin,cos,PI,abs,max,min}=Math;
   const smooth=t=>{t=min(1,max(0,t));return t*t*(3-2*t);};
-  let a,b,orig,end,crush,dpr;
+  let a,b,orig,end,dpr;
   function turn(t){
     shadowFocus(t);
     const p=smooth((t-.19)/.75),wave=sin(PI*p),lift=sin(PI*t)*(1-smooth((t-.88)/.12));
@@ -953,52 +900,18 @@ function flatPress(){
       tearImprint(g,span,depth);
     }
   }
-  function fold(t){
-    const grab=smooth((t-.01)/.64),fall=smooth((t-.64)/.36),crinkle=smooth(t/.38);
-    const w=end.width,h=end.height,r=min(w,h)*.22;
-    const ww=(1-grab)*w+r*grab,hh=(1-grab)*h+r*grab;
-    g.translate(end.left+w/2+ww*.032*grab+w*.19*fall,end.top+h/2-h*.11*sin(grab*PI)+(innerHeight/2+r)*fall*fall);
-    g.rotate(-.19*grab-2.3*fall);g.scale(ww,hh);
-    const n=16,points=[];
-    for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
-      const x=i/n-.5,y=j/n-.5,d=1-grab*1.48*x*x*y*y*4;
-      points.push([x*d+sin(71*i+29*j)*.029*crinkle,y*d+sin(19*i+37*j)*.028*crinkle]);
-    }
-    // Bend every fibre with the first row rather than cutting off its peaks
-    // with the straight edges of the much coarser triangle mesh.
-    g.beginPath();
-    for(const [u,v] of selvage.profile){
-      const i=min(n-1,Math.floor(u*n)),f=u*n-i,[x,y]=points[i],[x1,y1]=points[i+1];
-      g.lineTo(x+(x1-x)*f,y+(y1-y)*f+a.margin*v);
-    }
-    for(let i=1;i<n;i++)g.lineTo(...points[i*(n+1)+n]);
-    for(let i=n;i>0;i--)g.lineTo(...points[n*(n+1)+i]);for(let i=n;i>0;i--)g.lineTo(...points[i*(n+1)]);
-    g.closePath();g.clip();
-    g.fillStyle='#f7f6ef';g.fillRect(-.55,-.54,1.1,.11);g.drawImage(a,-.5,-.5,1,1);
-    g.globalCompositeOperation='source-atop';
-    for(let j=0;j<n;j++)for(let i=0;i<n;i++){
-      const v=j*(n+1)+i;
-      for(const indices of [[v,v+1,v+n+1],[v+1,v+n+2,v+n+1]]){
-        g.beginPath();for(const ix of indices)g.lineTo(...points[ix]);g.closePath();
-        const lighting=cos(i*36.3+j*13.4+indices[0]*2.83)*.27-.07-(i+j)*.005;
-        g.fillStyle='rgba('+(lighting>0?'255,255,246,':'34,32,26,')+(abs(lighting)*crinkle)+')';g.fill();
-      }
-    }
-  }
-  return {prepare(front,back,start,finish,ball){
-    a=front;b=back;orig=start;end=finish;crush=ball;dpr=min(1.5,devicePixelRatio||1);
+  return {prepare(front,back,start,finish){
+    a=front;b=back;orig=start;end=finish;dpr=min(1.5,devicePixelRatio||1);
     face.width=Math.round(innerWidth*dpr);face.height=Math.round(innerHeight*dpr);insert.append(face);
-  },draw(t){g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,innerWidth,innerHeight);g.save();if(crush)fold(t);else turn(t);g.restore();},
+  },draw(t){g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,innerWidth,innerHeight);g.save();turn(t);g.restore();},
   idle(){face.remove();face.width=face.height=1;a=b=null;},get lost(){return false;}};
 }
-
 // The sheet is a small state machine. An interrupted gesture must always
 // resolve to exactly one legible sheet, or the intact original spread.
 function bindInsert(){
   const sheet=$('insert-paper'),body=$('insert-body'),foot=$('insert-foot');
-  const stand=insert.querySelector('.insert-stand'),shade=insert.querySelector('.insert-shadow');
+  const shade=insert.querySelector('.insert-shadow');
   const dusk=insert.querySelector('.insert-dusk'),exit=$('insert-close');
-  const grounding=el('div','fold-shadow');grounding.setAttribute('aria-hidden','true');
   let route,index,source,ledger,receipt,active='scheme',generation=0,press=null,flight=null,resizeFrame=0;
   const smooth=v=>{v=Math.min(1,Math.max(0,v));return v*v*(3-2*v);};
   const motion=()=>!stopMotion()&&!document.hidden;
@@ -1020,6 +933,7 @@ function bindInsert(){
   function display(view){
     active=view;insert.dataset.view=view;
     const cost=view==='expenses';
+    sheet.dataset.face=view;faceEdge(cost);
     $('insert-title').textContent=titleOf(route);
     $('insert-kind').textContent=cost?'Расходы':'Блок-схема';
     $('insert-number').textContent='Связка '+pad(index);
@@ -1042,8 +956,8 @@ function bindInsert(){
     body.replaceChildren();foot.replaceChildren();receipt=null;active='scheme';address();
   }
   function cleanMotion(){
-    press?.idle();grounding.remove();delete insert.dataset.flight;delete insert.dataset.renderer;
-    for(const node of [stand,dusk,shade]){node.style.removeProperty('opacity');node.style.removeProperty('transform');}
+    press?.idle();delete insert.dataset.flight;delete insert.dataset.renderer;
+    for(const node of [dusk,shade]){node.style.removeProperty('opacity');node.style.removeProperty('transform');}
   }
   function readyPress(){
     if(!press||press.lost){
@@ -1053,8 +967,8 @@ function bindInsert(){
     return press;
   }
   function animate(kind,front,back,origin,end,duration,onFinish=()=>{}){
-    const fold=kind==='crush'||kind==='reveal', reverse=kind==='return'||kind==='reveal';
-    if(!motion()||!front||(!fold&&!back)){onFinish();return;}
+    const reverse=kind==='return';
+    if(!motion()||!front||!back){onFinish();return;}
     let frame=0,start=0,done=false;
     function settle(){
       if(done)return;done=true;cancelAnimationFrame(frame);flight=null;
@@ -1062,37 +976,24 @@ function bindInsert(){
     }
     try{
       if(!readyPress()){onFinish();return;}
-      try{press.prepare(front,back,origin,end,fold);}
+      try{press.prepare(front,back,origin,end);}
       catch(error){
         press.idle();if(press.flat)throw error;
         press=flatPress();if(!press)throw error;press.flat=true;
-        press.prepare(front,back,origin,end,fold);
+        press.prepare(front,back,origin,end);
       }
       insert.dataset.flight=kind;insert.dataset.renderer=press.flat?'canvas':'webgl';
       flight={end:settle};
-      if(fold)insert.append(grounding);
       const x0=origin.left+origin.width/2-end.left-end.width/2;
       const y0=origin.top+origin.height/2-end.top-end.height/2;
       function draw(t){
-        if(!fold){
-          const s=smooth((t-.14)/.82),swing=Math.sin(Math.PI*s);
-          const x=x0*(1-s)+swing*end.width*.035, y=y0*(1-s)+swing*end.height*.049;
-          const sx=(origin.width/end.width*(1-s)+s)*(1-.66*swing);
-          const sy=(origin.height/end.height*(1-s)+s)*(1-.065*swing);
-          shade.style.transform=`translate3d(${x+3}px,${y+5}px,0) rotate(${swing*32}deg) scale(${sx},${sy})`;
-          shade.style.opacity=String(smooth(t/.32)*(1-.46*swing));
-          dusk.style.opacity=String(smooth(t/.76));
-        }else{
-          const reveal=smooth(t/.24),lift=1-smooth(t/.56);
-          const grab=smooth((t-.035)/.605),ball=smooth((t-.385)/.322),fly=smooth((t-.644)/.356);
-          const k=Math.min(end.width,end.height),sw=(.12+.92*(1-grab))*(1-.22*ball)+.058*ball;
-          const dx=k*(.083*grab+.23*fly+.018),dy=k*(.026+.045*Math.sin(Math.PI*grab))+(innerHeight/2+.2*k)*fly*fly;
-          grounding.style.transform=`translate3d(${dx}px,${dy}px,0) rotate(${-14*grab}deg) scale(${sw},${sw*(1-.39*ball)})`;
-          grounding.style.opacity=String(smooth(t/.26)*(.89-.42*fly));
-          stand.style.transform=`translate3d(${lift*2.1}%,${lift*2.2}%,0) rotate(${lift*1.8}deg) scale(${1-.055*lift})`;
-          stand.style.opacity=String(reveal);shade.style.opacity=String(.74+.26*reveal);
-          shade.style.transform=stand.style.transform;
-        }
+        const s=smooth((t-.14)/.82),swing=Math.sin(Math.PI*s);
+        const x=x0*(1-s)+swing*end.width*.035, y=y0*(1-s)+swing*end.height*.049;
+        const sx=(origin.width/end.width*(1-s)+s)*(1-.66*swing);
+        const sy=(origin.height/end.height*(1-s)+s)*(1-.065*swing);
+        shade.style.transform=`translate3d(${x+3}px,${y+5}px,0) rotate(${swing*32}deg) scale(${sx},${sy})`;
+        shade.style.opacity=String(smooth(t/.32)*(1-.46*swing));
+        dusk.style.opacity=String(smooth(t/.76));
         press.draw(t);
       }
       function tick(now){
@@ -1133,29 +1034,64 @@ function bindInsert(){
       foot.querySelector('.inset-switch').textContent='Повторить';
     }finally{if(ticket===generation)clearBusy();}
   }
+  // Move the actual diagram canvases or ledger into a short-lived, inert
+  // print. Only the target owns IDs, focus and the interactive switch.
+  function outgoing(){
+    const old=sheet.cloneNode(false),content=body.cloneNode(false);
+    content.append(...body.childNodes);
+    old.append(sheet.querySelector('header').cloneNode(true),content,foot.cloneNode(true));
+    old.removeAttribute('id');old.inert=true;old.setAttribute('aria-hidden','true');
+    for(const node of old.querySelectorAll('[id],[autofocus]')){
+      node.removeAttribute('id');node.removeAttribute('autofocus');
+    }
+    old.querySelector('.inset-switch').className='inset-print';
+    sheet.before(old);return old;
+  }
+  function flip(next){
+    if(!motion()||!sheet.animate){display(next);return;}
+    const old=outgoing();
+    insert.dataset.flight='flip';
+    display(next);
+    const runs=[],light=el('div','flip-light');
+    const timing={duration:500,easing:'cubic-bezier(.32,.1,.68,.9)',fill:'both'};
+    const reverse=next==='scheme';
+    // Both directions sample the same turn. At rest the print, fibres
+    // and projected shadow coincide with their non-animated CSS positions.
+    const plane=angle=>`rotateY(${angle}deg)`;
+    function play(node,frames){
+      const run=node.animate(frames,timing);
+      runs.push(run);return run;
+    }
+    function settle(){
+      if(flight?.end!==settle)return;
+      flight=null;
+      for(const run of runs){run.onfinish=run.oncancel=null;run.cancel();}
+      old.remove();light.remove();delete insert.dataset.flight;
+    }
+    flight={end:settle};
+    try{
+      // Stop each print exactly edge-on for its hidden half. WebKit can
+      // composite a clipped, blended layer even with backface-visibility:hidden.
+      const turn=reverse?90:-90;
+      const flat={transform:plane(0)},edge={transform:plane(turn)},other={transform:plane(-turn)};
+      play(old,[flat,edge,edge]);play(sheet,[other,other,flat]);
+      for(const face of [old,sheet]){
+        const wash=face===sheet?light:light.cloneNode();face.append(wash);
+        play(wash,[{opacity:0},{opacity:1},{opacity:0}]);
+      }
+      const start=reverse?-180:0;
+      play(selvage.lip,[0,1,2].map(t=>({transform:plane(start+turn*t)})));
+      const shadow=play(shade,[-2,-1,0].map(t=>({
+        transform:`translate(3px,5px) ${plane(turn*t)}`,opacity:t===-1?.26:1
+      })));
+      shadow.onfinish=shadow.oncancel=settle;
+    }catch(error){console.warn('Переворот листа:',error.message);settle();}
+  }
   async function changeFace(){
     if(flight||!insert.open||insert.hasAttribute('data-loading'))return;
     const reverse=active==='expenses';
-    if(!reverse&&!(await budget()))return;
-    if(!insert.open)return;
-    const end=sheet.getBoundingClientRect();
-    // On the way back the real cost sheet stays underneath until the last
-    // frame. No bitmap of a second long text is necessary.
-    if(reverse){
-      if(!motion()){display('scheme');return;}
-      const saved=[...body.childNodes],oldFoot=[...foot.childNodes];
-      let front;
-      try{
-        display('scheme');front=imprintFace(sheet,true);
-      }catch(error){console.warn('Оттиск схемы:',error.message);}
-      body.replaceChildren(...saved);foot.replaceChildren(...oldFoot);
-      $('insert-kind').textContent='Расходы';insert.dataset.view='expenses';
-      const complete=()=>{display('scheme');foot.querySelector('.inset-switch').focus({preventScroll:true});};
-      animate('reveal',front,null,end,end,725,complete);return;
-    }
-    let front;
-    if(motion())try{front=imprintFace(sheet,true);}catch(error){console.warn('Оттиск схемы:',error.message);}
-    display('expenses');animate('crush',front,null,end,end,1040);
+    if(!reverse&&!ledger&&!(await budget()))return;
+    if(insert.open&&!flight&&!leaflet.open)flip(reverse?'scheme':'expenses');
   }
   async function show(item,number,view='scheme',instant=false){
     generation++;route=item;index=number;fibrousEdge(number,sheet,shade);

@@ -10,7 +10,7 @@
 <style>html{background:#eeede9}html[data-design=classic]{background:#e9e6dc}#retry{font:16px system-ui;position:fixed;inset:30% 12%;text-align:center}#retry button{font:inherit;padding:9px 16px;background:#191918;color:white;border-radius:24px;border:none;cursor:pointer}</style>
 <script>// One document owns one renderer. Navigation frees the other view, including GL contexts.
 window.Atlas = (() => {
-  const files = {"classic":{"css":"atlas-classic.css?v=db24e7d3efbb","js":"atlas-classic.js?v=4488cb3a4b19","fonts":["atlas-media/classic/display-latin.woff2?v=54964684c2ac","atlas-media/classic/display-cyrillic.woff2?v=bc1c595ea09d"]},"book":{"css":"atlas-book.css?v=9caf97804e99","js":"atlas-book.js?v=7e4f0a88b4f3","fonts":["atlas-media/book/art/prata.woff2?v=e995ec99898a","atlas-media/book/art/manrope.woff2?v=86a5daae419c"],"cover":"atlas-media/book/art/loop.webp?v=9aa2a639764d"},"insert":{"css":"atlas-insert.css?v=d3041924253f","js":"atlas-insert.js?v=497994e3fc29"},"workflows":"atlas-data/workflows.json?v=158e7b33e524","costs":"atlas-data/costs.json?v=5828820e8872","lab":"atlas-data/lab.json?v=20e82f1d5a49"};
+  const files = {"classic":{"css":"atlas-classic.css?v=db24e7d3efbb","js":"atlas-classic.js?v=4488cb3a4b19","fonts":["atlas-media/classic/display-latin.woff2?v=54964684c2ac","atlas-media/classic/display-cyrillic.woff2?v=bc1c595ea09d"]},"book":{"css":"atlas-book.css?v=59d144ece3cb","js":"atlas-book.js?v=8a4471716d78","fonts":["atlas-media/book/art/prata.woff2?v=e995ec99898a","atlas-media/book/art/manrope.woff2?v=86a5daae419c"],"cover":"atlas-media/book/art/loop.webp?v=9aa2a639764d"},"insert":{"css":"atlas-insert.css?v=a10b54b137d0","js":"atlas-insert.js?v=9e4feb472e20"},"workflows":"atlas-data/workflows.json?v=158e7b33e524","costs":"atlas-data/costs.json?v=5828820e8872","lab":"atlas-data/lab.json?v=20e82f1d5a49"};
   const here = new URL(location.href), query = here.searchParams, hash = here.hash.slice(1);
   const key = 'nwork:design:v1', byId = id => document.getElementById(id);
   let saved = ''; try { saved = localStorage.getItem(key); } catch {}
@@ -143,7 +143,7 @@ window.Atlas = (() => {
       <button class="tool" id="switch" data-change-design aria-label="Сменить дизайн: открыть классический атлас" title="Сменить дизайн: открыть классический атлас"><svg><use href="#i-mode"/></svg><span><span class="switch-text">Сменить </span>дизайн</span></button>
     </div>
   </header>
-  <main id="desk" aria-label="Книга связок NWORK">
+  <main id="desk" aria-label="Книга связок NWORK" tabindex="-1">
     <h1 id="binding-title">Связки</h1>
     <div class="set" aria-hidden="true">
       <i class="prop reel"></i><i class="prop optic"></i>
@@ -162,14 +162,7 @@ window.Atlas = (() => {
       <span id="volume">Атлас NWORK</span>
       <span id="edition"></span>
     </div>
-    <nav class="folio" aria-label="Листать книгу">
-      <button id="open-book"><span class="folio-label">Открыть книгу</span></button>
-      <div id="leaf-nav" hidden>
-        <button id="prev" aria-label="Назад" title="Предыдущий разворот"><span class="folio-label">Назад</span></button>
-        <button id="position" aria-label="Выбрать разворот" title="Оглавление"></button>
-        <button id="next" aria-label="Вперёд" title="Следующий разворот"><span class="folio-label">Дальше</span></button>
-      </div>
-    </nav>
+    <button id="open-book"><span class="folio-label">Открыть книгу</span></button>
     <div class="extra">
       <button id="to-cover" data-home title="Закрыть книгу" aria-label="Закрыть книгу, к обложке"><svg><use href="#i-book"/></svg><span>Обложка</span></button>
       <button id="motion" type="button" aria-pressed="false"><svg><use href="#i-pause"/></svg><span>Без движения</span></button>
