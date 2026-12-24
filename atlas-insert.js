@@ -1,18 +1,20 @@
 Atlas.createSheet=function(api){
 "use strict";
 const {$,el,esc,svg,pad,reader,pages,insert,people,chargeId,titleOf,stopMotion,stageNote,priceNote,closeNote,leaflet,address,costs}=api;
-// Printed circuit: every worker has one node, every phase one bus. Terminals
-// are real buttons above one retina drawing. No geometry or text is hardcoded
-// by chapter; the same canvas becomes the texture of the crumpling sheet.
+// Each terminal has its own ink on the live sheet. Stamp the same marks
+// on a complete, immutable canvas.circuit for both faces of the tear/fold.
 function printCircuit(root,route){
-  const canvas=el('canvas','circuit'), keys=el('div','terminals');
+  const canvas=el('canvas','circuit'), keys=el('div','terminals'), lines=el('canvas','circuit-lines');
   canvas.setAttribute('aria-hidden','true');
   keys.setAttribute('aria-label','Этапы и модели');keys.setAttribute('role','group');
-  root.replaceChildren(canvas,keys);
+  lines.setAttribute('aria-hidden','true');
+  root.replaceChildren(canvas,keys);keys.append(lines);
   const W=root.clientWidth,H=root.clientHeight;if(!W||!H)return;
   const scale=Math.min(2.5,Math.max(1.5,devicePixelRatio),2200/W,2000/H);
   canvas.width=Math.round(W*scale);canvas.height=Math.round(H*scale);
-  const g=canvas.getContext('2d');g.scale(canvas.width/W,canvas.height/H);
+  const print=canvas.getContext('2d');print.scale(canvas.width/W,canvas.height/H);
+  lines.width=canvas.width;lines.height=canvas.height;
+  const wires=lines.getContext('2d');wires.scale(lines.width/W,lines.height/H);
   const ink='#20211e', paper='#f8f7f0', grey='#5c5d56', faint='rgba(32,32,27,.217)';
   const clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
   const levels=[], groups=[], returns=[];
@@ -35,30 +37,38 @@ function printCircuit(root,route){
   const circuitX=narrow?1:W*.288;
   const margin=returns.length?Math.max(narrow?W*.067:W*.054,returns.length*(narrow?5:10)+8):base*.24;
   const right=W-margin,span=right-circuitX,mid=circuitX+span/2;
-  function text(v,x,y,sz,weight=600,color=ink,align='left',face='Manrope,Arial,sans-serif',max=Infinity){
+  function text(g,v,x,y,sz,weight=600,color=ink,align='left',face='Manrope,Arial,sans-serif',max=Infinity){
     g.fillStyle=color;g.textAlign=align;g.textBaseline='middle';g.font=`${weight} ${sz}px ${face}`;
     if(isFinite(max))g.fillText(String(v),x,y,max);else g.fillText(String(v),x,y);
   }
   function wrap(s,sz,max,weight){
-    g.font=`${weight} ${sz}px Manrope,Arial,sans-serif`;
+    print.font=`${weight} ${sz}px Manrope,Arial,sans-serif`;
     const result=[];let current='';
     for(const part of s.split(/\s+/)){
       const test=(current?current+' ':'')+part;
-      if(current&&g.measureText(test).width>max){result.push(current);current=part;}else current=test;
+      if(current&&print.measureText(test).width>max){result.push(current);current=part;}else current=test;
     }
     if(current)result.push(current);return result;
   }
-  function segment(x1,y1,x2,y2,color=ink,weight=lineWidth){
+  function segment(g,x1,y1,x2,y2,color=ink,weight=lineWidth){
     g.strokeStyle=color;g.lineWidth=weight;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();
   }
-  function spot(x,y,r,fill=ink,stroke=null){
+  function spot(g,x,y,r,fill=ink,stroke=null){
     g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=fill;g.fill();if(stroke){g.lineWidth=lineWidth;g.strokeStyle=stroke;g.stroke();}
   }
-  function control(x,y,w,h,label,stage,person='',cls=''){
+  function control(x,y,w,h,label,stage,person,cls,draw){
     const b=el('button','terminal '+cls);b.type='button';b.dataset.terminal=String(stage);
     if(person)b.dataset.person=person;
-    b.setAttribute('aria-label',label);b.title=label;
+    b.setAttribute('aria-label',label);b.setAttribute('aria-haspopup','dialog');
     Object.assign(b.style,{top:y+'px',left:x+'px',width:w+'px',height:h+'px'});keys.append(b);
+    // Leave one pixel around the centreline of the stroke, not around the hit target.
+    const face=el('span','cut-face'), tile=el('canvas','cut-print'), bleed=person?1:0;
+    const tw=w+bleed*2,th=h+bleed*2;
+    tile.width=Math.ceil(tw*scale);tile.height=Math.ceil(th*scale);
+    const pen=tile.getContext('2d');pen.scale(tile.width/tw,tile.height/th);pen.translate(bleed-x,bleed-y);
+    draw(pen);print.drawImage(tile,x-bleed,y-bleed,tw,th);
+    face.setAttribute('aria-hidden','true');face.append(tile);b.append(face);
+    return b;
   }
   const legendColumns=narrow?1:returns.length;
   const legendRows=returns.length?Math.ceil(returns.length/legendColumns):0;
@@ -77,45 +87,59 @@ function printCircuit(root,route){
     level.width=w;
     level.xs=level.participants.map((_,i)=>mid+(i-(count-1)/2)*(w+gap));
   }
-  // Header rails on each parallel rank meet at the join before the next rank.
-  for(const [n,v] of levels.entries()){
-    const top=v.y-cellH/2, bottom=v.y+cellH/2;
-    const head=top-(pitch-cellH)*.37,foot=bottom+(pitch-cellH)*.37;
-    v.head=head;v.foot=foot;
-    if(n){const py=levels[n-1].foot;
-      if(narrow&&levels[n-1].i!==v.i){
-        segment(mid,py,mid,py+1.9);segment(mid,head-1.9,mid,head);
-      }else segment(mid,py,mid,head);
+  function port(level,k,x,y){
+    const p=pickup.project(level.buttons?.[k],x,y);
+    return {x:level.xs[k]+p.x,y:level.y+p.y};
+  }
+  function connect(g){
+    // Header rails on each parallel rank meet at the join before the next rank.
+    for(const [n,v] of levels.entries()){
+      const top=v.y-cellH/2, bottom=v.y+cellH/2;
+      const head=top-(pitch-cellH)*.37,foot=bottom+(pitch-cellH)*.37;
+      v.head=head;v.foot=foot;
+      if(n){const py=levels[n-1].foot;
+        if(narrow&&levels[n-1].i!==v.i){
+          segment(g,mid,py,mid,py+1.9);segment(g,mid,head-1.9,mid,head);
+        }else segment(g,mid,py,mid,head);
+      }
+      if(v.xs.length>1){
+        segment(g,v.xs[0],head,v.xs.at(-1),head);
+        segment(g,v.xs[0],foot,v.xs.at(-1),foot);
+        if(!narrow&&!compact){spot(g,mid,head,lineWidth*1.8);spot(g,mid,foot,lineWidth*1.8);}
+      }
+      for(const [k,x] of v.xs.entries()){
+        const a=port(v,k,0,-cellH/2),b=port(v,k,0,cellH/2);
+        segment(g,x,head,a.x,a.y);segment(g,b.x,b.y,x,foot);
+      }
+      if(!n){spot(g,mid,head,Math.min(3.3,pitch*.07));}
+      if(n===levels.length-1){spot(g,mid,foot,Math.min(4.4,pitch*.097),paper,ink);spot(g,mid,foot,Math.min(2.05,pitch*.043));}
     }
-    if(v.xs.length>1){
-      segment(v.xs[0],head,v.xs.at(-1),head);
-      segment(v.xs[0],foot,v.xs.at(-1),foot);
-      for(const x of v.xs){segment(x,head,x,top);segment(x,bottom,x,foot);}
-      if(!narrow&&!compact){spot(mid,head,lineWidth*1.8);spot(mid,foot,lineWidth*1.8);}
-    }else{segment(mid,head,mid,top);segment(mid,bottom,mid,foot);}
-    if(!n){spot(mid,head,Math.min(3.3,pitch*.07));}
-    if(n===levels.length-1){spot(mid,foot,Math.min(4.4,pitch*.097),paper,ink);spot(mid,foot,Math.min(2.05,pitch*.043));}
+    const badges=[];
+    for(const [j,b] of returns.entries()){
+      const from=levels[groups[b.origin].to], to=levels[groups[b.target].from];
+      const {x:sx,y:y0}=port(from,from.xs.length-1,from.width/2,cellH*.12);
+      const {x:ex,y:y1}=port(to,to.xs.length-1,to.width/2,cellH*.24*(j-(returns.length-1)/2));
+      const x=right+margin*(.31+.48*(j+1)/returns.length),r=Math.min(7,(x-right)*.47,Math.abs(y1-y0)*.2);
+      g.lineWidth=lineWidth;g.strokeStyle=grey;g.setLineDash([3.5,3]);g.beginPath();g.moveTo(sx,y0);g.arcTo(x,y0,x,y1,r);g.arcTo(x,y1,ex,y1,r);g.lineTo(ex,y1);g.stroke();g.setLineDash([]);
+      const rr=Math.min(pitch*.225,narrow?5.8:base*.66);
+      badges.push({x,y:y0,rr,j});
+      spot(g,ex,y1,Math.min(2.5,lineWidth*2.1));
+    }
+    for(const {x,y,rr,j} of badges){
+      spot(g,x,y,rr+.5,paper,ink);text(g,'АБВГДЕ'[j]||String(j+1),x,y+.15,rr*1.2,790,ink,'center');
+    }
+    if(!narrow)for(const {i,from} of groups)if(i){
+      const y=prevY(from)-pitch*.5;segment(g,0,y,circuitX-gap,y,faint,.72);
+    }
+    if(returns.length)segment(g,0,H-legHeight,W,H-legHeight,faint,.95);
   }
-  const badges=[];
-  for(const [j,b] of returns.entries()){
-    const from=levels[groups[b.origin].to], to=levels[groups[b.target].from];
-    const sx=from.xs.at(-1)+from.width/2, ex=to.xs.at(-1)+to.width/2;
-    const y0=from.y+cellH*.12, y1=to.y+cellH*.24*(j-(returns.length-1)/2);
-    const x=right+margin*(.31+.48*(j+1)/returns.length),r=Math.min(7,(x-right)*.47,Math.abs(y1-y0)*.2);
-    g.lineWidth=lineWidth;g.strokeStyle=grey;g.setLineDash([3.5,3]);g.beginPath();g.moveTo(sx,y0);g.arcTo(x,y0,x,y1,r);g.arcTo(x,y1,ex,y1,r);g.lineTo(ex,y1);g.stroke();g.setLineDash([]);
-    const rr=Math.min(pitch*.225,narrow?5.8:base*.66);
-    badges.push({x,y:y0,rr,j});
-    spot(ex,y1,Math.min(2.5,lineWidth*2.1));
-  }
-  for(const {x,y,rr,j} of badges){
-    spot(x,y,rr+.5,paper,ink);text('АБВГДЕ'[j]||String(j+1),x,y+.15,rr*1.2,790,ink,'center');
-  }
+  connect(wires);print.drawImage(lines,0,0,W,H);
   for(const {i,from,to,s} of groups){
     const groupStart=prevY(from)-pitch*.5-heading, groupEnd=prevY(to)+pitch*.5;
     if(narrow){
       const title=pad(i+1)+'   '+s.name;
-      text(title,1,groupStart+heading*.51,labelFont,770,ink,'left',undefined,W-2);
-      control(0,groupStart,W,heading,s.title,i,'','terminal-title');
+      control(0,groupStart,W,heading,s.title,i,'','terminal-title',g=>
+        text(g,title,1,groupStart+heading*.51,labelFont,770,ink,'left',undefined,W-2));
     }else{
       const nameX=clamp(W*.039,22,51),nameW=circuitX-nameX-gap*.96;
       const title=wrap(s.name,labelFont,nameW,740);
@@ -123,48 +147,245 @@ function printCircuit(root,route){
       const fit=!compact&&(title.length*labelFont*1.15+desc.length*small*1.32+5<groupEnd-groupStart-base*.33);
       const blockHeight=title.length*labelFont*1.14+(fit?desc.length*small*1.27+3:0);
       const y=(groupStart+groupEnd-blockHeight)/2+labelFont*.58;
-      if(i)segment(0,groupStart,circuitX-gap,groupStart,faint,.72);
-      text(pad(i+1),.5,y+1,small*1.06,550,grey,'left','ui-monospace,Menlo,monospace',nameX-3);
-      title.forEach((v,j)=>text(v,nameX,y+j*labelFont*1.14,labelFont,740,ink,'left',undefined,nameW));
-      if(fit)desc.forEach((line,j)=>text(line,nameX,y+(title.length-.08)*labelFont*1.14+2+j*small*1.27,small,550,grey,'left',undefined,nameW));
-      control(0,groupStart,circuitX-gap,groupEnd-groupStart,s.title,i,'','terminal-title');
+      control(0,groupStart,circuitX-gap,groupEnd-groupStart,s.title,i,'','terminal-title',g=>{
+        text(g,pad(i+1),.5,y+1,small*1.06,550,grey,'left','ui-monospace,Menlo,monospace',nameX-3);
+        title.forEach((v,j)=>text(g,v,nameX,y+j*labelFont*1.14,labelFont,740,ink,'left',undefined,nameW));
+        if(fit)desc.forEach((line,j)=>text(g,line,nameX,y+(title.length-.08)*labelFont*1.14+2+j*small*1.27,small,550,grey,'left',undefined,nameW));
+      });
     }
   }
-  for(const [n,v] of levels.entries()){
+  for(const v of levels){
+    v.buttons=[];
     for(const [k,person] of v.participants.entries()){
       const cx=v.xs[k],cy=v.y,w=v.width,x=cx-w/2,y=cy-cellH/2;
       const single=v.participants.length===1,solid=single&&!person.optional;
       const label=people[person.person].name;
       const radius=Math.min(cellH*.14,5);
-      g.beginPath();g.roundRect(x,y,w,cellH,radius);
-      g.lineWidth=lineWidth;g.strokeStyle=ink;g.fillStyle=solid?ink:paper;g.fill();
-      if(person.optional)g.setLineDash([3.3,2.65]);g.stroke();g.setLineDash([]);
       const limit=w-(narrow?4:gap*.8);
       let size=narrow?Math.min(small*1.09,cellH*.43):Math.min(base*1.015,cellH*.46);
       let words=wrap(label,size,limit,690);
       if(words.length>2||words.length*size*1.18>cellH-1){size=Math.max(7.4,Math.min(size,cellH*.38));words=wrap(label,size,limit,690);}
       if(words.length>2){const parts=label.split(' ');words=[parts[0],parts.slice(1).join(' ')];}
       const color=solid?paper:ink;
-      words.forEach((word,j)=>text(word,cx,cy+(j-(words.length-1)/2)*size*1.12,size,690,color,'center',undefined,limit));
-      control(x,y,w,cellH,`${pad(v.i+1)}. ${label} · ${person.role}`+(person.optional?' (по необходимости)':''),v.i,person.person,solid?'ink-block':'');
+      v.buttons[k]=control(x,y,w,cellH,`${pad(v.i+1)}. ${label} · ${person.role}`+(person.optional?' (по необходимости)':''),v.i,person.person,solid?'ink-block':'',g=>{
+        g.beginPath();g.roundRect(x,y,w,cellH,radius);
+        g.lineWidth=lineWidth;g.strokeStyle=ink;g.fillStyle=solid?ink:paper;g.fill();
+        if(person.optional)g.setLineDash([3.3,2.65]);g.stroke();g.setLineDash([]);
+        words.forEach((word,j)=>text(g,word,cx,cy+(j-(words.length-1)/2)*size*1.12,size,690,color,'center',undefined,limit));
+      });
     }
   }
   if(returns.length){
     const start=H-legHeight;
-    segment(0,start,W,start,faint,.95);
     for(const [i,b] of returns.entries()){
       const xl=(i%legendColumns)*W/legendColumns,yt=start+(narrow?4:base*.53)+Math.floor(i/legendColumns)*legStep;
       const d=small*1.48;const line='АБВГДЕ'[i]||String(i+1);
       const msg=`Из ${pad(b.origin+1)} в ${pad(b.target+1)} · ${b.text.replace(/\s+-\s+/g,': ')}`;
       const max=W/legendColumns-d-8,lines=narrow?[msg]:wrap(msg,small,max,600);
       const centre=yt+legStep*.49;
-      spot(xl+d*.5+1,centre,d*.46,paper,ink);text(line,xl+d*.5+1,centre,small*.86,750,ink,'center');
-      lines.forEach((l,j)=>text(l,xl+d+6,centre+(j-(lines.length-1)/2)*small*1.17,small,600,grey,'left',undefined,max));
-      control(xl,yt,W/legendColumns,legStep,msg,b.target,'','legend-terminal');
+      control(xl,yt,W/legendColumns,legStep,msg,b.target,'','legend-terminal',g=>{
+        spot(g,xl+d*.5+1,centre,d*.46,paper,ink);text(g,line,xl+d*.5+1,centre,small*.86,750,ink,'center');
+        lines.forEach((l,j)=>text(g,l,xl+d+6,centre+(j-(lines.length-1)/2)*small*1.17,small,600,grey,'left',undefined,max));
+      });
     }
   }
+  pickup.bind(keys,()=>{wires.clearRect(0,0,W,H);connect(wires);});
   return canvas;
 }
+// Scoped to a single loose leaf. Only the ink moves: buttons keep their hit
+// boxes, tab order and pointer behaviour, including during the return trip.
+const pickup=(()=>{
+  const lifted=new Map(), wiring=new WeakMap();
+  let frame=0,last=0,slot=-1,flight=null;
+  const enabled=()=>!document.hidden&&!stopMotion()&&insert.open&&!insert.dataset.flight;
+  const source=()=>slot<0?null:insert.querySelectorAll('[data-terminal]')[slot];
+  function project(button,x,y){
+    const matrix=lifted.get(button)?.matrix;
+    if(!matrix)return {x,y};
+    const p=matrix.transformPoint({x,y});return {x:p.x/p.w,y:p.y/p.w};
+  }
+  function rest(b){
+    b.classList.remove('on-air');b.firstElementChild.removeAttribute('style');lifted.delete(b);
+  }
+  function flatten(){
+    cancelAnimationFrame(frame);frame=last=0;
+    if(!lifted.size)return;
+    for(const b of lifted.keys())rest(b);
+    wiring.get(insert.querySelector('.terminals'))?.();
+  }
+  // Exact step of a damped spring. Preserve the velocity on direction changes;
+  // stop drawing (including the leads) once all three axes are at rest.
+  function tick(now){
+    frame=0;
+    if(!enabled()||leaflet.open||flight){flatten();return;}
+    const dt=last?Math.min(.05,(now-last)/1000):1/90;
+    const decay=Math.exp(-21*dt),c=Math.cos(19*dt),s=Math.sin(19*dt);
+    let busy=false,draw;
+    for(const [b,state] of lifted){
+      if(!b.isConnected){rest(b);continue;}
+      let moving=false;
+      const [x,y,z]=state.axes.map((axis,i)=>{
+        const target=state.goal[i],d=axis.p-target,v=axis.v;
+        axis.p=target+decay*(d*c+(v+21*d)*s/19);
+        axis.v=decay*(v*c-(21*v+802*d)*s/19);
+        if(Math.abs(axis.p-target)<.001&&Math.abs(axis.v)<.035){axis.p=target;axis.v=0;}
+        else moving=true;
+        return axis.p;
+      });
+      if(b.dataset.person)draw=wiring.get(b.parentElement);
+      if(!moving&&!z){rest(b);continue;}
+      busy||=moving;
+      const {width:w,height:h}=state.rect,k=Math.min(1,h/44,250/w);
+      const transform=`translate3d(${x*4.5*k}px,${(y*3.4-4.2*z)*k}px,0) perspective(820px) rotateX(${-8*y*k}deg) rotateY(${6*x*k}deg) rotateZ(${(x*1.25-.32*z)*k}deg) scale(${1+.064*k*z})`;
+      state.matrix=new DOMMatrix(transform);
+      const face=b.firstElementChild;
+      face.style.transform=transform;
+      face.style.setProperty('--height',Math.max(0,z));
+      face.style.setProperty('--light',`${45+x*44}%`);
+    }
+    draw?.();last=busy?now:0;
+    if(busy)frame=requestAnimationFrame(tick);
+  }
+  function aim(button,event){
+    if(!enabled()||leaflet.open||flight||!window.DOMMatrix?.prototype.transformPoint)return;
+    for(const [other,state] of lifted)if(other!==button)state.goal=[0,0,0];
+    if(button){
+      if(!lifted.has(button)){
+        lifted.set(button,{rect:button.getBoundingClientRect(),axes:[0,1,2].map(()=>({p:0,v:0}))});
+        button.classList.add('on-air');
+      }
+      const state=lifted.get(button),r=state.rect;
+      const axis=t=>Math.min(1,Math.max(-1,t*2-1));
+      state.goal=event?[axis((event.clientX-r.left)/r.width),axis((event.clientY-r.top)/r.height),1]:[0,0,1];
+    }
+    if(lifted.size&&!frame)frame=requestAnimationFrame(tick);
+  }
+  function bind(keys,redraw){
+    settle();wiring.set(keys,redraw);
+    if(leaflet.open&&enabled())source()?.classList.add('off-sheet');
+    keys.addEventListener('pointermove',e=>{
+      if(e.pointerType!=='touch'&&!e.buttons)aim(e.target.closest('.terminal'),e);
+    },{passive:true});
+    keys.addEventListener('pointerleave',()=>aim(null));
+    keys.addEventListener('pointercancel',flatten);
+    keys.addEventListener('focusin',e=>{if(e.target.matches('.terminal:focus-visible'))aim(e.target);});
+    keys.addEventListener('focusout',()=>aim(null));
+  }
+
+  // The opening runs on the actual modal. On close a non-interactive print
+  // completes the same path backwards while the real dialog closes now.
+  function returningCopy(box,cover){
+    const sheet=el('div','paper-dialog cut-return');
+    for(const child of leaflet.children)sheet.append(child.cloneNode(true));
+    // IDs live exclusively on the real note. Copy only the title and footer
+    // rules that would otherwise be lost, and keep the reading position.
+    const copyStyles=(id,props)=>{
+      const tile=sheet.querySelector('#'+id),style=getComputedStyle($(id));
+      for(const prop of props)tile.style[prop]=style[prop];
+    };
+    copyStyles('note-title',['font','letterSpacing','marginBottom','textWrap']);
+    copyStyles('note-nav',['display','fontSize','justifyContent','gap','padding','borderTop']);
+    for(const e of sheet.querySelectorAll('*')){
+      e.removeAttribute('id');e.removeAttribute('autofocus');
+      for(const key of Object.keys(e.dataset))delete e.dataset[key];
+    }
+    sheet.style.width=box.width+'px';sheet.style.height=box.height+'px';
+    cover.append(sheet);insert.append(cover);
+    sheet.querySelector('.note-body').scrollTop=$('note-body').scrollTop;
+    return sheet;
+  }
+  function settle(){flatten();flight?.end();}
+  function reset(){
+    settle();source()?.classList.remove('off-sheet');slot=-1;
+  }
+  function move(back,tilt='',progress=1){
+    const button=source();
+    if(!button||!enabled()||!leaflet.animate||progress<=0||(back&&!button.classList.contains('off-sheet'))){if(back)reset();return;}
+    const rect=button.getBoundingClientRect(),box=leaflet.getBoundingClientRect();
+    if(!rect.width||!rect.height||!box.width||!box.height){if(back)reset();return;}
+    const cover=el('div','cut-cover'),lining=el('div','cut-lining'),stamp=el('canvas','cut-stamp');
+    cover.setAttribute('aria-hidden','true');cover.inert=true;lining.setAttribute('aria-hidden','true');
+    const animations=[],duration=back?305:425;
+    function end(){
+      if(flight?.end!==end)return;
+      flight=null;
+      for(const a of animations){a.oncancel=a.onfinish=null;a.cancel();}
+      lining.remove();cover.remove();leaflet.classList.remove('unfolding');
+      if(back){button.classList.remove('off-sheet');slot=-1;}
+    }
+    flight={end,back,tilt,duration};
+    try{
+      const pane=back?returningCopy(box,cover):leaflet;
+      const ink=button.querySelector('.cut-print'),extra=button.dataset.person?2:0;
+      stamp.width=ink.width;stamp.height=ink.height;stamp.getContext('2d').drawImage(ink,0,0);
+      stamp.style.width=(rect.width+extra)+'px';stamp.style.height=(rect.height+extra)+'px';
+      lining.append(stamp);pane.append(lining);button.classList.add('off-sheet');
+      if(!back)leaflet.classList.add('unfolding');
+      const x=rect.left+rect.width/2-box.left-box.width/2;
+      const y=rect.top+rect.height/2-box.top-box.height/2;
+      const sx=rect.width/box.width,sy=rect.height/box.height,dir=x<0?-1:1;
+      const play=(element,keys)=>{
+        const a=element.animate(keys,{duration,direction:back?'reverse':'normal',fill:'both'});
+        if(back&&progress<1)a.currentTime=duration*(1-progress);
+        animations.push(a);return a;
+      };
+      // Lift first, open the short fold, then land square. Counter-scale the
+      // original label so its lettering never stretches with the opening paper.
+      const path=[],marks=[];
+      const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+      for(let i=0;i<=32;i++){
+        const offset=i/32;
+        const turn=ease(offset/.28)*(1-ease((offset-.28)/.49));
+        const spring=.01*Math.sin(Math.PI*ease((offset-.62)/.38));
+        const glide=1-ease((offset-.04)/.74)-spring*.48;
+        const w=sx+(1-sx)*ease((offset-.08)/.65)+spring;
+        const d=sy+(1-sy)*ease((offset-.11)/.62)+spring;
+        const bend=`perspective(1250px) rotateX(${-16*turn}deg) rotateY(${dir*10*turn}deg) rotateZ(${dir*3.2*turn}deg)`;
+        // Blend from the live hover pose over the first few samples.
+        if(!tilt||i===0||i>=3){
+          const pose=i===0&&tilt?tilt:bend;
+          path.push({offset,transform:`translate3d(${x*glide}px,${y*glide-26*turn}px,0) ${pose} scale(${w},${d})`});
+        }
+        const size=Math.min(1+.16*turn,w/sx,d/sy);
+        marks.push({offset,opacity:1-ease((offset-.355)/.12),transform:`translate(-50%,-50%) scale(${size/w},${size/d})`});
+      }
+      play(stamp,marks);
+      // Peel the two creases back from the edges, without ghosting letters
+      // over the role description as the ink changes hands.
+      play(lining,[{opacity:1,maskSize:'100% 150%'},{offset:.29,opacity:1,maskSize:'100% 150%'},
+        {offset:.46,opacity:1,maskSize:'100% 72%'},{offset:.65,opacity:0,maskSize:'100% 14%'},
+        {opacity:0,maskSize:'100% 14%'}]);
+      if(back)play(cover,[{backgroundColor:'transparent'},{offset:.73,backgroundColor:'#14140f54'},{backgroundColor:'#14140f54'}]);
+      const motion=flight.motion=play(pane,path);
+      motion.onfinish=motion.oncancel=end;
+    }catch{end();button.classList.remove('off-sheet');}
+  }
+  function fold(){
+    const button=source(),progress=flight?flight.motion.currentTime/flight.duration:1;
+    const tilt=flight?.tilt;
+    settle();move(true,tilt,progress);
+    return button;
+  }
+  function take(button){
+    const tilt=button.firstElementChild.style.transform;
+    reset();slot=[...insert.querySelectorAll('[data-terminal]')].indexOf(button);
+    stageNote(Number(button.dataset.terminal),button.dataset.person,{settle,fold,unfold:()=>move(false,tilt)});
+  }
+  // A second action never waits for a visual return. In particular, Escape
+  // can immediately put the sheet back, and another node can be picked up.
+  const interrupt=e=>{
+    if(flight?.back)settle();
+    if(e.type==='click'&&!e.target.closest('.terminal'))flatten();
+  };
+  for(const type of ['pointerdown','click','keydown'])insert.addEventListener(type,interrupt,true);
+  window.addEventListener('blur',flatten);
+  window.addEventListener('pagehide',settle);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)settle();});
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>{
+    settle();if(stopMotion())source()?.classList.remove('off-sheet');
+  });
+  return {bind,project,settle,reset,take};
+})();
 // Стоимость в центах. Доли недельных и пятичасовых квот не являются ценами.
 // Объём вводит читатель. Он общий для связок и живёт только в текущей вкладке.
 let monthlyRuns='';
@@ -330,7 +551,7 @@ function imprintFace(page,isFlow=false){
   const box=page.getBoundingClientRect(),w=box.width,h=box.height;
   const dpi=Math.min(Math.max(1.25,devicePixelRatio),1.86,1750/w,1520/h);
   const film=document.createElement('canvas');film.width=Math.round(w*dpi);film.height=Math.round(h*dpi);
-  const ctx=film.getContext('2d',{alpha:false});ctx.scale(film.width/w,film.height/h);
+  const ctx=film.getContext('2d',{alpha:isFlow});ctx.scale(film.width/w,film.height/h);
   const night=page.classList.contains('night');
   const paper=night?'#22221f':'#f7f6ef',ink=night?'#f0efe9':'#20211f';
   ctx.fillStyle=paper;ctx.fillRect(0,0,w,h);
@@ -341,13 +562,10 @@ function imprintFace(page,isFlow=false){
   if(plate&&plate.naturalWidth){
     const r=local(plate.getBoundingClientRect());const side=Math.min(r.w,r.h);
     ctx.save();ctx.globalCompositeOperation=night?'screen':'multiply';
-    if('filter' in ctx){ctx.filter=night?'invert(1)':'none';ctx.drawImage(plate,r.x+(r.w-side)/2,r.y+(r.h-side)/2,side,side);}
-    else{
-      const tile=document.createElement('canvas');tile.width=plate.naturalWidth;tile.height=plate.naturalHeight;
-      const c=tile.getContext('2d');c.drawImage(plate,0,0);
-      if(night){const a=c.getImageData(0,0,tile.width,tile.height);for(let n=0;n<a.data.length;n+=4)a.data[n]=a.data[n+1]=a.data[n+2]=255-a.data[n];c.putImageData(a,0,0);}
-      ctx.drawImage(tile,r.x+(r.w-side)/2,r.y+(r.h-side)/2,side,side);
-    }
+    // Night plates are already separated for white ink. The airborne print
+    // follows the live CSS, including on WebKit without Canvas filters.
+    if('filter' in ctx)ctx.filter=getComputedStyle(plate).filter;
+    ctx.drawImage(plate,r.x+(r.w-side)/2,r.y+(r.h-side)/2,side,side);
     ctx.restore();
   }
   for(const e of page.querySelectorAll('.running,.page-foot,.insert-titlebar,#insert-foot,.steps li:not(:first-child)')){
@@ -381,7 +599,11 @@ function imprintFace(page,isFlow=false){
   }
   const closer=page.querySelector('#insert-close');
   if(closer){const rect=local(closer.getBoundingClientRect());const x=rect.x+rect.w/2,y=rect.y+rect.h/2;ctx.beginPath();ctx.moveTo(x-6,y-6);ctx.lineTo(x+6,y+6);ctx.moveTo(x-6,y+6);ctx.lineTo(x+6,y-6);ctx.strokeStyle=ink;ctx.lineWidth=1.6;ctx.stroke();}
-  if(!isFlow){
+  if(isFlow){
+    film.margin=selvage.lip.getBoundingClientRect().height/h;
+    tearImprint(ctx,w,h*film.margin);
+  }else{
+    film.binding=page.classList.contains('right')?-1:1;
     const shade=ctx.createLinearGradient(0,0,w,0);
     shade.addColorStop(0,'rgba(18,16,8,.04)');shade.addColorStop(.07,'transparent');shade.addColorStop(.75,'transparent');shade.addColorStop(.955,'rgba(20,17,8,.07)');shade.addColorStop(1,'rgba(19,16,8,.28)');
     ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
@@ -389,16 +611,84 @@ function imprintFace(page,isFlow=false){
   return film;
 }
 
-function fibrousEdge(key,count=185){
-  let x=key*777+89;
-  const next=()=>((x=Math.imul(1664525,x)+1013904223>>>0)/4294967296);
-  const points=[];
-  for(let j=0;j<=count;j++){
-    const t=j/count;
-    const depth=.1+Math.abs(Math.sin(t*27))*.09+Math.pow(next(),3)*.44+(j%19===1?.19:0);
-    points.push(`calc(${(t*100).toFixed(3)}% - ${t===1?'.5':'0'}px) ${depth.toFixed(3)}%`);
+// Build one fracture per chapter. Coordinates are in the unrolled margin,
+// not screen pixels: the DOM, the moving ink and the stub share these samples.
+let selvage;
+function fibrousEdge(key,sheet,shade){
+  if(selvage?.key===key)return;
+  const W=2400,H=100,points=[];
+  let seed=key*777+89;
+  const rnd=()=>((seed=Math.imul(1664525,seed)+0x3c6ef35f>>>0)/4294967296);
+  const jitter=()=>rnd()+rnd()-1;
+  // Long pulls along the grain, interrupted by a few short cross-grain slips.
+  // Displace a noncentral point recursively so the slips never form sawteeth.
+  function split(x,y,u,v){
+    if(u-x<3.2){points.push([x,y]);return;}
+    const f=.32+.36*rnd(), m=x+(u-x)*f;
+    const d=Math.min(14,1.72*Math.sqrt(u-x))*jitter();
+    const h=Math.max(4,Math.min(78,y+(v-y)*f+d));
+    split(x,y,m,h);split(m,h,u,v);
   }
-  return 'polygon(0 100%,0 0,'+points.join(',')+',100% 0,100% 100%)';
+  const anchors=[[0,21]];
+  for(const [centre,span,depth,lean] of [[.09,93,54,.12],[.23,263,77,.9],[.367,43,52,.38],
+    [.54,155,48,.17],[.72,345,75,.72],[.88,66,60,.85],[.958,61,32,.18]]){
+    const x=W*(centre+.031*jitter()),w=span*(.78+.42*rnd()),y=depth-13*rnd();
+    const l=x-w*lean,r=Math.min(W-3,l+w);
+    anchors.push([l,10+18*rnd()],[x-5,y-8],[x,y],[x+.29*(r-x),y-3-11*rnd()],[r,9+17*rnd()]);
+  }
+  anchors.push([W,13+20*rnd()]);anchors.sort((a,b)=>a[0]-b[0]);
+  for(let i=1;i<anchors.length;i++)split(...anchors[i-1],...anchors[i]);
+  points.push(anchors.at(-1));
+  const clip=points.map(([x,y])=>`${(100*x/W).toFixed(3)}% calc(var(--tear-h)*${(y/H).toFixed(4)})`);
+  const cut=`polygon(0 100%,${clip.join(',')},100% 100%)`;
+  for(const node of [sheet,shade])node.style.setProperty('--deckle',cut);
+  const stub=points.filter((_,i)=>i%3===0||i===points.length-1).map(([x,y])=>`${(100-y*.0524).toFixed(2)}% ${(100-100*x/W).toFixed(2)}%`);
+  pages.style.setProperty('--stub',`polygon(100% 100%,${stub.join(',')},100% 0)`);
+  const lip=sheet.parentElement.querySelector('.torn-edge')||el('canvas','torn-edge');
+  lip.width=W;lip.height=H;lip.setAttribute('aria-hidden','true');sheet.after(lip);
+  const g=lip.getContext('2d'),gap=new Path2D();
+  // Overscan the outside of the gap so the antialiased edge of the original
+  // rectangle cannot survive as a straight hairline on an oblique slice.
+  gap.moveTo(-6,-24);gap.lineTo(-6,points[0][1]);
+  for(const [x,y] of points)gap.lineTo(x,y);
+  gap.lineTo(W+6,points.at(-1)[1]);gap.lineTo(W+6,-24);gap.closePath();
+  // Split plies catch the light on different sides. Draw the darker underside
+  // first, interrupted by pale ribbons and occasional tufts beyond the cut.
+  const band=new Path2D();band.moveTo(...points[0]);
+  for(const [x,y] of points)band.lineTo(x,y);
+  let width=5;
+  for(let i=points.length-1;i>=0;i--){
+    const [x,y]=points[i];width=Math.max(.1,Math.min(15,width*.966+1.85*jitter()+.23));
+    band.lineTo(x,y+width+2*rnd());
+  }
+  band.closePath();g.fillStyle='rgba(96,69,29,.19)';g.fill(band);
+  g.save();g.clip(band);g.lineJoin='round';
+  for(const [weight,alpha] of [[17,.45],[8,.9]]){
+    g.strokeStyle=`rgba(255,255,250,${alpha})`;g.lineWidth=weight;g.stroke(gap);
+  }
+  g.restore();
+  for(const [x,y] of points){
+    const tuft=rnd()>.9,dx=3+6*rnd(),dy=tuft?5+7*rnd():1+2.7*rnd();
+    for(let k=tuft?5:2;k;k--){
+      const sx=x+5*jitter(),sy=y+5*rnd();
+      g.beginPath();g.moveTo(sx,sy);g.lineTo(sx-dx*rnd(),sy-dy*rnd());
+      g.strokeStyle=rnd()<.78?'#fffef6bc':'#b0a48b73';g.lineWidth=.55+1.4*rnd();g.stroke();
+    }
+  }
+  selvage={key,lip,gap,shade,profile:points.map(([x,y])=>[x/W,y/H])};
+}
+// Ease the moving penumbra down to the resting contact shadow, in either direction.
+function shadowFocus(t){
+  const blur=1.1+5.9*Math.min(1,(1-t)*6);
+  selvage.shade.style.setProperty('--tear-blur',blur.toFixed(2)+'px');
+}
+// Punch out the missing paper before uploading the impression. Its alpha is
+// also the template for the unprinted face, even while the paper is folding.
+function tearImprint(ctx,width,depth){
+  const {lip,gap}=selvage;
+  ctx.save();ctx.scale(width/lip.width,depth/lip.height);
+  ctx.globalCompositeOperation='destination-out';ctx.fill(gap);
+  ctx.globalCompositeOperation='source-over';ctx.drawImage(lip,0,0);ctx.restore();
 }
 
 // One transient piece of paper. Textures are the printed faces, not a video.
@@ -412,7 +702,7 @@ layout(location=0) in vec4 seed;
 uniform vec2 viewport;
 uniform vec4 startRect, finishRect;
 uniform float phase;
-uniform int crush, wide;
+uniform int crush, binding;
 out vec2 uv;
 out vec3 location3;
 out float inkShade;
@@ -421,31 +711,32 @@ const float PI=3.141592654;
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 float sm(float a,float b,float x){return smoothstep(a,b,x);}
 vec3 pull(vec2 p,float t){
-  float s=sm(.18,.955,t),tw=sm(.21,.976,t);
+  float s=sm(.18,.955,t),tw=binding==1?sm(.21,.976,t):sm(.4,.78,t);
   float wave=sin(PI*s), lift=sin(PI*sm(.0,1.,t));
-  float rip=sm(-.08,.075,t-.038-.283*uv.y-.043*uv.x);
+  float side=float(binding),bound=side>0.?uv.x:1.-uv.x;
+  float rip=sm(-.08,.075,t-.038-.283*uv.y-.043*bound);
   float tension=(1.-sm(.30,.53,t))*rip;
   float free=sm(0.,.30,t)*(1.-sm(.23,.5,t));
-  vec2 size=mix(startRect.zw,wide==1?finishRect.wz:finishRect.zw,tw);
+  vec2 size=mix(startRect.zw,finishRect.wz,tw);
   vec2 moveTo=mix(startRect.xy,finishRect.xy,sm(.15,.93,t));
-  vec2 centre=moveTo+vec2(-.05*size.x*tension-.082*size.x*wave,-.036*size.y*wave-.012*size.y*free);
+  vec2 centre=moveTo+vec2(-side*(.05*size.x*tension+.082*size.x*wave),-.036*size.y*wave-.012*size.y*free);
   float k=min(size.x,size.y);
   float angle=PI*s;
   vec3 pt=vec3(p*size,0.);
   // A cylindrical arc keeps the width of the fibre instead of stretching a flat card.
   float bow=(.13*tension+1.13*wave)*(.88+.22*uv.y);
   if(bow>.0003){float a=bow*p.x;pt.x=sin(a)*size.x/bow;pt.z=(cos(a)-cos(.5*bow))*size.x/bow;}
-  pt.z+=k*(.10*tension*(1.-uv.x)+.053*free*pow(1.-uv.x,2.)+.043*wave*sin(5.*uv.y+3.*uv.x+8.*t));
-  pt.x-=k*.013*tension*pow(uv.x,5.)*sin(11.*uv.y+17.*t);
-  pt.y-=k*.021*tension*(1.-uv.y)*uv.x;
-  pt.xz=rot(angle)*pt.xz;
+  pt.z+=k*(.10*tension*(1.-bound)+.053*free*pow(1.-bound,2.)+.043*wave*sin(5.*uv.y+3.*bound+8.*t));
+  pt.x-=side*k*.013*tension*pow(bound,5.)*sin(11.*uv.y+17.*t);
+  pt.y-=k*.021*tension*(1.-uv.y)*bound;
+  pt.xz=rot(side*angle)*pt.xz;
   pt.yz=rot(-.145*wave-.048*tension)*pt.yz;
-  float yaw=wide==1?1.5707963*tw:0.;
+  float yaw=side*1.5707963*tw;
   pt.xy=rot(yaw-.128*lift+.042*sin(4.*PI*t)*wave+.019*sin(PI*sm(.80,1.,t)))*pt.xy;
   pt.z+=k*(.25*wave+.026*lift+.055*free);
   float settle=sin(PI*sm(.77,1.,t));
   pt.xy*=1.+.012*settle-.093*wave;
-  inkShade=1.-.09*wave-.07*tension*uv.x;
+  inkShade=1.-.09*wave-.07*tension*bound;
   return pt+vec3(centre,0.);
 }
 vec3 fold(vec2 p,float t){
@@ -517,20 +808,28 @@ in vec3 location3;
 in float inkShade;
 in vec4 folds;
 uniform sampler2D recto,verso;
-uniform int crush,wide;
+uniform int crush,binding;
 uniform float phase;
 out vec4 frag;
 float grain(vec2 st){vec3 q=fract(vec3(st.xyx)*vec3(.11369,.13787,.09987));q+=dot(q,q.yzx+19.19);return fract((q.x+q.y)*q.z);}
 void main(){
-  float n=grain(floor(vec2(uv.y*725.,uv.y*983.)));
-  if(crush==0&&uv.x>1.-(.00055+n*n*.0047)*smoothstep(.03,.24,phase))discard;
   vec3 N=normalize(cross(dFdx(location3),dFdy(location3)));
   if(N.z<0.)N=-N;
-  vec2 reverseUV=wide==1?vec2(1.-uv.y,1.-uv.x):vec2(1.-uv.x,uv.y);
-  vec3 a=texture(recto,uv).rgb;
-  vec3 b=texture(verso,reverseUV).rgb;
+  // Both wings turn their bound edge up. The cut travels from head to tail;
+  // at rest (or when crushed) its coverage is exactly the verso imprint.
+  vec2 reverseUV=binding==1?1.-uv.yx:uv.yx;
+  float rip=smoothstep(-.059,.069,phase-.08-.283*uv.y);
+  vec2 maskUV=vec2(reverseUV.x,reverseUV.y/max(.01,rip));
+  vec4 a=texture(recto,uv);
+  vec4 b=texture(verso,maskUV);
+  float alpha=crush==1?a.a:(rip==0.?1.:b.a);
+  if(alpha<.01)discard;
   vec3 paper=vec3(.965,.961,.929);
-  vec3 color=gl_FrontFacing?a:(crush==1?paper:b);
+  vec3 color=gl_FrontFacing?a.rgb/max(.01,a.a):(crush==1?paper:b.rgb/max(.01,b.a));
+  if(crush==0&&gl_FrontFacing&&rip>0.&&maskUV.y<.06){
+    float fuzz=1.-textureLod(verso,maskUV-vec2(0.,.0024),0.).a;
+    color=mix(color,paper,.62*fuzz*rip);
+  }
   float strength=crush==1?smoothstep(.0,.285,phase):sin(3.14159265*phase);
   vec3 light=normalize(vec3(-.49,-.55,1.));
   float slope=dot(N,light);
@@ -548,7 +847,7 @@ void main(){
     color=color*intensity+.064*strength*max(0.,1.-N.z);
   }
   color+=(grain(floor(uv*vec2(1200.,945.)))-.5)*.037;
-  frag=vec4(color,1.);
+  frag=vec4(color*alpha,alpha);
 }`;
 function createPress(){
   const surface=el('canvas','paper-flight');surface.setAttribute('aria-hidden','true');
@@ -562,7 +861,9 @@ function createPress(){
   }
   gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
-  const loc=Object.fromEntries(['viewport','phase','recto','verso','wide','crush','startRect','finishRect'].map(k=>[k,gl.getUniformLocation(program,k)]));
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  const loc=Object.fromEntries(['viewport','phase','recto','verso','binding','crush','startRect','finishRect'].map(k=>[k,gl.getUniformLocation(program,k)]));
   // The topology is stable from first to last frame: no swimming creases.
   const verts=[],indices=[];let rnd=57439;
   const r=()=>((rnd=Math.imul(1664525,rnd)+0x3c6ef35f>>>0)/4294967296);
@@ -578,7 +879,7 @@ function createPress(){
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,16,0);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);
-  const textures=[];
+  const textures=[];let folding;
   function upload(unit,image){
     const tex=gl.createTexture();textures.push(tex);gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,tex);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
@@ -590,18 +891,20 @@ function createPress(){
   return {
     prepare(front,back,origin,end,crush){
       if(gl.isContextLost())throw new Error('WebGL rendering context unavailable');
+      folding=crush;
       const w=innerWidth,h=innerHeight;
       const dpr=Math.min(devicePixelRatio||1,1.65,Math.sqrt(2450000/(w*h)));
       surface.width=Math.round(w*dpr);surface.height=Math.round(h*dpr);
       gl.viewport(0,0,surface.width,surface.height);gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
       gl.clearColor(0,0,0,0);gl.uniform2f(loc.viewport,w,h);
       rect('startRect',origin);rect('finishRect',end);
-      gl.uniform1i(loc.crush,crush?1:0);gl.uniform1i(loc.wide,end.width>end.height?1:0);
+      gl.uniform1i(loc.crush,crush?1:0);gl.uniform1i(loc.binding,front.binding||1);
       upload(0,front);if(!crush)upload(1,back);
       gl.uniform1i(loc.recto,0);gl.uniform1i(loc.verso,crush?0:1);
       insert.append(surface);
     },
     draw(t){
+      if(!folding)shadowFocus(t);
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform1f(loc.phase,t);
       gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);
     },
@@ -618,24 +921,36 @@ function flatPress(){
   const smooth=t=>{t=min(1,max(0,t));return t*t*(3-2*t);};
   let a,b,orig,end,crush,dpr;
   function turn(t){
-    const p=smooth((t-.19)/.75), wave=sin(PI*p),lift=sin(PI*t);
-    const horizontal=end.width>end.height,front=p<.5;
-    const ink=front?a:b;
-    const w=orig.width*(1-p)+(horizontal?end.height:end.width)*p;
-    const h=orig.height*(1-p)+(horizontal?end.width:end.height)*p;
-    const angle=(horizontal?PI*.5*p:0)-.11*lift;
+    shadowFocus(t);
+    const p=smooth((t-.19)/.75),wave=sin(PI*p),lift=sin(PI*t)*(1-smooth((t-.88)/.12));
+    const side=a.binding,front=p<.5,ink=front?a:b,tw=side===1?p:smooth((t-.4)/.38);
+    const w=orig.width*(1-tw)+end.height*tw,h=orig.height*(1-tw)+end.width*tw;
+    const angle=side*PI*.5*tw-.11*lift;
     const cx=(orig.left+orig.width/2)*(1-p)+(end.left+end.width/2)*p-w*.075*lift;
     const cy=(orig.top+orig.height/2)*(1-p)+(end.top+end.height/2)*p-h*.07*lift;
     g.translate(cx,cy);g.rotate(angle);
-    const m=20;
+    const m=36;
     const point=v=>({x:w*(v-.5)*abs(cos(PI*p))+.105*w*wave*sin(PI*v),y:lift*(v-.5)*.055*h,z:1+.085*wave*sin(PI*v)});
     for(let i=0;i<m;i++){
       const l=point(i/m),r=point((i+1)/m),width=r.x-l.x;
       if(abs(width)<.2)continue;
-      g.save();g.translate(l.x,l.y);g.transform(width+.77,r.y-l.y,0,h*l.z,0,-h*l.z/2);
-      if(!front&&horizontal){g.translate(0,1);g.rotate(-PI/2);g.drawImage(ink,0,ink.height*i/m,ink.width,ink.height/m,0,0,1,1);}
-      else g.drawImage(ink,ink.width*i/m,0,ink.width/m,ink.height,0,0,1,1);
+      g.save();g.translate(l.x,l.y);g.transform(width+(i===m-1?0:.77),r.y-l.y,0,h*l.z,0,-h*l.z/2);
+      if(!front){
+        const row=side>0?i:m-i-1;
+        g.translate(side<0?1:0,side>0?1:0);g.rotate(-side*PI/2);
+        g.drawImage(ink,0,ink.height*row/m,ink.width,ink.height/m,0,0,1,1);
+      }else g.drawImage(ink,ink.width*i/m,0,ink.width/m,ink.height,0,0,1,1);
+      g.globalCompositeOperation='source-atop';
       g.fillStyle=`rgba(20,18,13,${wave*(.06+.19*(1-i/m))})`;g.fillRect(0,0,1,1);g.restore();
+    }
+    if(front){
+      // The initial face is still whole below the advancing split.
+      const edge=point(side>0?1:0),depth=w*b.margin*max(0,abs(cos(PI*p))-side*.33*wave);
+      const span=h*point(side>0?1-1/m:0).z,rip=span*smooth((t-.03)/.34);
+      if(depth<.1||!rip)return;
+      g.transform(0,-side,-side,0,edge.x,edge.y+side*span/2);
+      g.beginPath();g.rect(side>0?span-rip-1:-1,-3,rip+2,depth+3);g.clip();
+      tearImprint(g,span,depth);
     }
   }
   function fold(t){
@@ -649,9 +964,18 @@ function flatPress(){
       const x=i/n-.5,y=j/n-.5,d=1-grab*1.48*x*x*y*y*4;
       points.push([x*d+sin(71*i+29*j)*.029*crinkle,y*d+sin(19*i+37*j)*.028*crinkle]);
     }
-    g.beginPath();for(let i=0;i<n;i++)g.lineTo(...points[i]);for(let i=0;i<n;i++)g.lineTo(...points[i*(n+1)+n]);
+    // Bend every fibre with the first row rather than cutting off its peaks
+    // with the straight edges of the much coarser triangle mesh.
+    g.beginPath();
+    for(const [u,v] of selvage.profile){
+      const i=min(n-1,Math.floor(u*n)),f=u*n-i,[x,y]=points[i],[x1,y1]=points[i+1];
+      g.lineTo(x+(x1-x)*f,y+(y1-y)*f+a.margin*v);
+    }
+    for(let i=1;i<n;i++)g.lineTo(...points[i*(n+1)+n]);
     for(let i=n;i>0;i--)g.lineTo(...points[n*(n+1)+i]);for(let i=n;i>0;i--)g.lineTo(...points[i*(n+1)]);
-    g.closePath();g.clip();g.drawImage(a,-.5,-.5,1,1);
+    g.closePath();g.clip();
+    g.fillStyle='#f7f6ef';g.fillRect(-.55,-.54,1.1,.11);g.drawImage(a,-.5,-.5,1,1);
+    g.globalCompositeOperation='source-atop';
     for(let j=0;j<n;j++)for(let i=0;i<n;i++){
       const v=j*(n+1)+i;
       for(const indices of [[v,v+1,v+n+1],[v+1,v+n+2,v+n+1]]){
@@ -711,6 +1035,7 @@ function bindInsert(){
   function finish(){flight?.end();}
   function clearBusy(){delete insert.dataset.loading;insert.removeAttribute('aria-busy');}
   function reset(){
+    pickup.reset();
     if(resizeFrame)cancelAnimationFrame(resizeFrame);resizeFrame=0;
     source?.classList.remove('stripped');source=null;
     insert.close();clearBusy();delete insert.dataset.flight;
@@ -833,7 +1158,7 @@ function bindInsert(){
     display('expenses');animate('crush',front,null,end,end,1040);
   }
   async function show(item,number,view='scheme',instant=false){
-    generation++;route=item;index=number;sheet.style.setProperty('--deckle',fibrousEdge(number));
+    generation++;route=item;index=number;fibrousEdge(number,sheet,shade);
     if(!insert.open)insert.showModal();
     display('scheme');
     const mark=generation;
@@ -851,7 +1176,7 @@ function bindInsert(){
     tear(true);
   }
   function reflow(){
-    if(!insert.open)return;finish();
+    if(!insert.open)return;pickup.settle();finish();
     if(resizeFrame||!insert.open)return;
     resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;if(insert.open){holdSource();refresh();}});
   }
@@ -861,7 +1186,7 @@ function bindInsert(){
     if(e.target===insert||button===exit){close();return;}
     if(!button||flight)return;
     if(button.matches('.inset-switch'))changeFace();
-    else if(button.matches('[data-terminal]'))stageNote(Number(button.dataset.terminal),button.dataset.person);
+    else if(button.matches('[data-terminal]'))pickup.take(button);
     else if(button.matches('[data-breakdown]')){
       const record=ledger?.cases.find(e=>e.id===chargeId(route));
       if(record)priceNote(record,true,receipt?.mount);

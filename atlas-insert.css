@@ -168,3 +168,47 @@
   .lg-tokens .lg-label{font-size:min(3.42cqw,2.52cqh);letter-spacing:.005em;text-transform:none}
   .lg-figure{font-size:min(4.78cqw,3.6cqh);margin-top:1.1cqh}
 }
+
+/* The cut follows the paper, including its contact shadow. The soft shadow
+   starts below the lip, so no straight band can show through a missing piece. */
+#insert{--tear-h:5.24%}
+@media(max-aspect-ratio:11/10){#insert{--tear-h:3.45%}}
+@media(max-width:530px) and (max-aspect-ratio:11/10){#insert{--tear-h:2.18%}}
+@media(max-height:520px) and (min-aspect-ratio:11/10){#insert{--tear-h:2.7%}}
+.torn-edge{position:absolute;inset:0 0 auto;width:100%;height:var(--tear-h);z-index:1;pointer-events:none}
+#insert .insert-shadow{background:none;box-shadow:none;filter:blur(1.1px);transform:translate(3px,5px)}
+.insert-shadow:before,.insert-shadow:after{content:'';position:absolute;inset:0}
+.insert-shadow:before{top:var(--tear-h);box-shadow:0 3px 6px #0005,.85vw 2vw 3.9vw #0c0b0887}
+.insert-shadow:after{clip-path:var(--deckle);background:#1e191092}
+#insert:is([data-flight=tear],[data-flight=return]) .insert-shadow{background:none;filter:blur(var(--tear-blur,7px))}
+/* The left leaf leaves its torn margin on the right; the mobile leaf is mirrored. */
+#pages .paper.stripped:before{clip-path:var(--stub);opacity:1;mix-blend-mode:normal;background:linear-gradient(90deg,#faf9f3ed 96%,#b7aa8adc),var(--grain) 0 0/131px}
+#pages .paper.stripped.night:before{background:linear-gradient(90deg,#43413bee 96%,#1e1e1bf2),var(--grain) 0 0/131px}
+#pages .paper.stripped.right:before{transform:scale(-1)}
+
+/* The complete print remains measurable by stock.js; never paint it beneath
+   the moving ink, not even while the diagram is switching to the ledger. */
+#insert .circuit{opacity:0}
+.circuit-lines,.cut-face,.cut-print{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#insert .terminal{transition:none;background:none;box-shadow:none;overflow:visible}
+#insert .terminal:focus-visible{outline-offset:3px}
+.terminal[data-person] .cut-print{inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px)}
+.terminal.on-air{z-index:1}
+.terminal.on-air:hover{z-index:2}
+.terminal.off-sheet .cut-face{visibility:hidden}
+.on-air .cut-face{--height:0;will-change:transform;border-radius:5px;
+  box-shadow:0 calc(1.4px * var(--height)) 1px rgb(55 44 20 / calc(.33 * var(--height))),
+    1px calc(4px * var(--height)) 5px rgb(32 24 12 / calc(.22 * var(--height))),
+    3px calc(11px * var(--height)) 17px -3px rgb(38 31 14 / calc(.30 * var(--height)))}
+.on-air:not([data-person]) .cut-face{background:rgb(250 249 242 / var(--height));border-radius:2px}
+.on-air .cut-face:after{content:'';position:absolute;inset:0;border-radius:inherit;opacity:var(--height);background:radial-gradient(ellipse 58% 185% at var(--light) 0%,#fff2,transparent 95%),linear-gradient(178deg,transparent 70%,#543a110b);pointer-events:none}
+
+/* Open in the top layer; only the return needs a ghost on the insert. */
+#leaflet.unfolding::backdrop{animation:cut-dusk .31s ease-out both}
+@keyframes cut-dusk{from{background:transparent}to{background:#14140f54}}
+.cut-cover,.cut-cover *,.cut-lining,.cut-stamp{pointer-events:none!important;user-select:none;-webkit-user-select:none}
+.cut-cover{position:absolute;inset:0;z-index:6}
+.cut-return.paper-dialog{display:flex;flex-direction:column;max-width:none;max-height:none;position:absolute}
+.cut-return nav .paper-link+.paper-link{text-align:right}
+.cut-lining{mask:linear-gradient(transparent,#000 16% 84%,transparent) center/100% 150% no-repeat;position:absolute;inset:0;overflow:hidden;z-index:18;background:linear-gradient(164deg,#fff5,transparent 52%),linear-gradient(0deg,transparent 8%,#c5bfaa44 26%,#fff6 26.5%,transparent 47%,#97897721 73%,#fff8 73.5%,transparent 92%),var(--paper)}
+.cut-stamp{position:absolute;display:block;left:50%;top:50%;max-width:none}
