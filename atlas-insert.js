@@ -583,6 +583,34 @@ function imprintFace(page,isFlow=false){
     ctx.translate(r.x,r.y);ctx.scale(r.w/line.parentNode.viewBox.baseVal.width,r.h/line.parentNode.viewBox.baseVal.height);
     ctx.stroke(new Path2D(line.getAttribute('d')));ctx.restore();
   }
+  // On a phone the right face itself is torn out. Keep the stage rails,
+  // dotted optional blocks and phase changes in its moving paper print.
+  if(!isFlow&&page.querySelector('.mini-phase')){
+    ctx.save();ctx.strokeStyle=ink;ctx.globalAlpha=.61;ctx.lineWidth=.9;
+    for(const phase of page.querySelectorAll('.mini-phase')){
+      const r=local(phase.getBoundingClientRect());
+      if(phase.previousElementSibling){
+        const prev=local(phase.previousElementSibling.getBoundingClientRect());
+        ctx.beginPath();ctx.moveTo(prev.x+prev.w,r.y+r.h/2);ctx.lineTo(r.x,r.y+r.h/2);ctx.stroke();
+      }
+      const banks=phase.querySelectorAll('.mini-bank');
+      for(const bank of banks){
+        const blocks=[...bank.children],rail=banks.length>1?r.y+r.h/2:r.y+r.h;
+        const dots=[];
+        for(const block of blocks){
+          const box=local(block.getBoundingClientRect());
+          if(block.classList.contains('optional'))ctx.setLineDash([3,2]);
+          ctx.beginPath();ctx.roundRect(box.x+.5,box.y+.5,box.w-1,box.h-1,box.h*.14);ctx.stroke();ctx.setLineDash([]);
+          if(blocks.length>1){
+            const x=box.x+box.w/2;dots.push(x);
+            ctx.beginPath();ctx.moveTo(x,bank.previousElementSibling?box.y:box.y+box.h);ctx.lineTo(x,rail);ctx.stroke();
+          }
+        }
+        if(dots.length){ctx.beginPath();ctx.moveTo(dots[0],rail);ctx.lineTo(dots[dots.length-1],rail);ctx.stroke();}
+      }
+    }
+    ctx.restore();
+  }
   const walker=document.createTreeWalker(page,NodeFilter.SHOW_TEXT);const range=document.createRange();
   while(walker.nextNode()){
     const token=walker.currentNode,owner=token.parentElement;

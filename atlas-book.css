@@ -150,7 +150,7 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
 #directory-list button.new-part{border-top:1px solid var(--line);margin-top:6px;padding-top:8px}#directory-list button:hover{background:#1717110b}#directory-list button[aria-current]{color:var(--paper);background:var(--ink)}
 .toc-no{font:500 .81em/1 var(--mono);opacity:.7}.toc-no svg{width:1.4em;height:1.4em}
 #leaflet.wide{max-width:min(94vw,1020px)}.note-body{padding:clamp(23px,3.05vw,50px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;min-height:0;overflow-wrap:anywhere}
-#note-title{font:400 clamp(28px,3.06vw,52px)/1.17 var(--serif);letter-spacing:-.051em;text-wrap:balance;margin-bottom:.56em}
+#note-title,.slip-heading{font:400 clamp(28px,3.06vw,52px)/1.17 var(--serif);letter-spacing:-.051em;text-wrap:balance;margin-bottom:.56em}
 .note-body h3{font-size:.84em;font-weight:780;letter-spacing:.075em;text-transform:uppercase;margin:1.65em 0 .8em}.note-body p+p{margin-top:.55em}.note-body p{white-space:pre-line}
 #note-nav{display:flex;justify-content:space-between;gap:20px;padding:9px 24px;border-top:1px solid var(--line);flex:none;font-size:.9em}
 .paper-link,#note-back{min-height:36px;gap:10px;font-weight:725;line-height:1.35}#note-nav .paper-link+.paper-link{text-align:right}
@@ -180,7 +180,7 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
  #stand{aspect-ratio:1.43;top:49.4%}#binding-title{font-size:min(27vw,24svh);top:12%}
  .reel{width:52vw;height:65vw;left:-26vw;top:30%}.optic{width:49vw;height:59vw;right:-26vw;top:40%}
  #nib{width:39vw;transform:translate(71vw,85svh) rotate(-61deg)}#reader:not(.shut) #nib{transform:translate(105vw,92svh) rotate(-68deg)}
- .back-left,.left.paper{display:none!important}.ribbon{bottom:-5.35%}.paper .mini-title{display:flex;text-transform:none;font:400 3.75cqw/1.18 var(--serif);letter-spacing:-.055em;max-width:80%}.running .route-caption{display:none}
+ .back-left,.left.paper{display:none!important}.paper .mini-title{display:flex;text-transform:none;font:400 3.75cqw/1.18 var(--serif);letter-spacing:-.055em}.running .route-caption{display:none}
  .page.paper.right{padding:3.02cqw 3.15cqw 1.6cqw 3.32cqw}.paper.right:after{background:linear-gradient(90deg,#0000000b,transparent 3%,transparent 88%,#0000000a 94%,#0004 100%)}
  .running{font-size:clamp(9px,1.31cqw,15px);min-height:4.65cqw;padding-bottom:1.26cqw;letter-spacing:.035em}.running>span:first-child{font-size:1.6cqw}
  .stage-copy strong,[data-count="7"] .stage-copy strong{font-size:clamp(14px,2.26cqw,26px);line-height:1.15}.actors{font-size:clamp(11px,1.61cqw,18px);letter-spacing:-.024em;line-height:1.32}.steps button{gap:1.46cqw}.ordinal{font-size:clamp(10px,1.5cqw,18px);width:3.75cqw;height:3.75cqw}
@@ -316,3 +316,314 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
 .index-wash{position:fixed;z-index:31;background:rgba(22,22,19,.18)}
 #reader:not(.quiet)~#directory[open][data-pleat]::backdrop{animation:index-dusk .26s ease-out both}
 @keyframes index-dusk{from{background:transparent}to{background:rgba(22,22,19,.18)}}
+
+/* The mark, the exposed edges and the cloth all share one stationary hit area. */
+#reader{overflow:clip}
+#bookmark{position:absolute;z-index:8;pointer-events:auto;top:calc(100% - .03cqw);left:78.85%;width:max(5.3cqw,46px);height:max(4.92cqw,44px);transform:translateX(-50%);touch-action:manipulation;outline-offset:0;border-radius:6px;--tail:4.24cqw}
+#bookmark:focus-visible{outline:1.5px dashed #38362f;outline-offset:3px}
+#bookmark .ribbon{display:block;transform-origin:50% 0;left:50%;top:0;bottom:auto;height:var(--tail);width:max(1.79cqw,12px);transform:translateX(-50%) rotate(-4deg);transition:transform .46s cubic-bezier(.18,.83,.26,1.46),background-position .42s;clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%);background:linear-gradient(171deg,#000b 0%,#0001 16%,#ffffff46 23%,#fffded0a 36%,#0004 58%,transparent 85%) 0 85%/100% 162%,repeating-linear-gradient(56deg,#f1e6cf1a 0 .45px,#13120d15 .5px 1.5px),linear-gradient(90deg,#121210,#4d4b43 9%,#1b1c19 35%,#11120f 88%,#3d3b36);box-shadow:inset 0 1px 3px #0009}
+#bookmark:before{content:'';position:absolute;top:.5cqw;left:50%;width:1.8cqw;height:calc(var(--tail) * .86);transform:translateX(-34%) rotate(-6deg);background:#2823188f;filter:blur(.32cqw);opacity:.46;transition:transform .31s,opacity .31s}
+#bookmark .ribbon:after{content:'';position:absolute;inset:0 10% 24%;border-inline:1px dashed #ffebbe2c}
+#reader.tug:not(.quiet,.turning) .ribbon{transform:translate(-50%,.02cqw) rotate(5deg) scaleY(1.18);background-position:0 18%,0 0,0 0}
+#reader.tug #bookmark:before{opacity:.65;transform:translate(-16%,.35cqw) rotate(-4deg) scale(1.16,1.12)}
+#reader:not(.quiet) #bookmark:active .ribbon{transform:translateX(-50%) rotate(1deg) scaleY(1.28);transition-duration:.1s}
+#reader.riffling .ribbon{animation:tail-release .56s var(--curve) both}
+@keyframes tail-release{0%{transform:translateX(-50%) rotate(4deg) scaleY(1.18)}36%{transform:translateX(-50%) rotate(-18deg) scaleY(.89)}64%{transform:translateX(-50%) rotate(6deg) scaleY(1.04)}100%{transform:translateX(-50%) rotate(-4deg)}}
+.fore-edge{position:absolute;bottom:0;left:.25%;right:.25%;height:6%;pointer-events:none;display:flex}
+.shut .fore-edge,.opening .fore-edge{left:50%}
+.fore-edge i{display:block;position:absolute;inset:0 0 .16cqw;border-radius:0 0 .45cqw .45cqw;transform-origin:50% 0;background:linear-gradient(90deg,#0001,transparent 6%,#fff2 41%,#322d2282 49.8%,transparent 53%,#38312016 93%),var(--stock);box-shadow:0 .1cqw .07cqw #14120d57,0 .26cqw .49cqw #211e161c;transition:transform .42s var(--curve)}
+.fore-edge i:nth-child(1){--rise:-.08cqw;--tilt:-.012deg}.fore-edge i:nth-child(2){--rise:-.31cqw;--tilt:-.05deg}.fore-edge i:nth-child(3){--rise:-.59cqw;--tilt:-.10deg}.fore-edge i:nth-child(4){--rise:-.83cqw;--tilt:-.15deg}
+#reader:not(.turning) #pages{transform-origin:50% 0;transition:transform .47s cubic-bezier(.2,.76,.16,1)}
+#reader.tug:not(.quiet,.turning):not(:has(.writing)) #pages{transform:translateY(-.53cqw) rotateZ(-.22deg) scaleY(.989)}
+#reader.tug:not(.quiet,.turning):not(:has(.writing)) .fore-edge i{transform:translateY(var(--rise)) rotate(var(--tilt))}
+#reader.tug:not(.quiet,.turning) .fore-edge i:nth-child(1){transition-delay:.075s}#reader.tug:not(.quiet,.turning) .fore-edge i:nth-child(2){transition-delay:.05s}#reader.tug:not(.quiet,.turning) .fore-edge i:nth-child(3){transition-delay:.025s}
+#reader.turning .fore-edge{visibility:hidden}
+/* Offset the moving leaves in time rather than cloning, blurring or fading the book. */
+#lift .fan-leaf{transform-style:flat;pointer-events:none;will-change:transform}
+#lift .fan-leaf>.paper{display:flex!important;left:0;width:100%;transform:none;backface-visibility:visible;-webkit-backface-visibility:visible;overflow:hidden;box-shadow:0 .11cqw .2cqw #100c0757,.28cqw .42cqw 1.14cqw #110d0847}
+#lift .fan-leaf>.reverse-face{transform:scaleX(-1)}
+#lift .fan-leaf>.page:after{opacity:.9}
+.fan-glint,.fan-shadow{pointer-events:none;display:block;position:absolute;inset:0;z-index:4;will-change:opacity}
+.fan-shadow{inset:0 0 0 0;z-index:0;background:linear-gradient(90deg,#251b0c11,#1b12053d 30%,#160d0466 48%,#120e0466 51%,#251a0b3d 70%,#281c0c09)}
+.fan-glint{background:linear-gradient(99deg,#291d0e7a 0%,#24180a1a 21%,#fdf7e16b 54%,#fffdeb30 68%,#2b1f0938 95%,#372d1a6e 100%);border-radius:inherit}
+.backward .fan-glint{transform:scaleX(-1)}
+.guard-leaf{justify-content:center;background-image:repeating-radial-gradient(ellipse at 52% 48%,transparent 0 .48cqw,var(--veil) .49cqw .55cqw)}.guard-leaf svg{margin:auto;width:9cqw;height:9cqw;opacity:.4}.guard-title{margin:auto 0;font:400 5cqw/1.26 var(--serif);letter-spacing:-.065em}
+/* Front matter. A live plate on the verso faces the typographic index. */
+.register.left .chapter-title{font-size:5.82cqw;line-height:1.28;margin-top:2.6cqw}
+.register .index-foot{font:660 1.14cqw/1.25 var(--sans);letter-spacing:-.015em;padding:0;min-height:2.22cqw;text-decoration:none}
+.register.left .index-foot{flex-direction:row}
+.register .index-foot svg{width:1.13em;height:1.13em}
+/* Blend the entire animated proof with the page. During a transform, the
+   illustration alone would blend against its own isolated black rectangle. */
+.proof-window{position:relative;display:block;flex:1;align-self:stretch;margin:1.25cqw 0 2.12cqw;min-height:0;mix-blend-mode:screen}
+.register-proof{position:absolute;inset:0;display:flex;flex-direction:column;align-items:stretch;pointer-events:none;transform-origin:45% 58%}
+.proof-plate{position:relative;display:block;flex:1;min-height:0;margin:.2cqw 0 1.8cqw}
+.register-print,.proof-plate .guilloche{display:block;position:absolute;inset:0;margin:auto;width:100%;height:100%;object-fit:contain;transition:transform .56s var(--curve)}
+.register-print:not(.positive){filter:grayscale(1) invert(1) contrast(1.13)}
+.proof-plate .guilloche{width:84%;height:92%;stroke-width:.4}
+.proof-caption{display:flex;justify-content:space-between;align-items:baseline;color:var(--sub);font:600 1.03cqw/1.38 var(--sans);letter-spacing:.095em;text-transform:uppercase}
+.proof-caption span+span{font:500 1.12cqw/1.38 var(--mono);letter-spacing:.045em}
+.register-proof strong{font:400 3.04cqw/1.25 var(--serif);letter-spacing:-.047em;margin-top:.63cqw}
+.register-list{display:flex;flex:1;flex-direction:column;justify-content:space-evenly;min-height:0;padding:.26cqw 0 1.05cqw}
+.register-group{display:flex;flex-direction:column;flex:1 0 auto;justify-content:center;gap:0}
+.register-group h3{font:750 1cqw/1.3 var(--sans);letter-spacing:.13em;text-transform:uppercase;color:var(--sub);margin:.92cqw 0 .35cqw}
+.register-line{position:relative;display:flex;flex:1;max-height:3.95cqw;min-height:0;align-items:center;font:675 1.8cqw/1.22 var(--sans);letter-spacing:-.038em;gap:.75cqw}
+.register-line .rubric,.register-line .start-page{display:inline-block;position:relative;transition:transform .36s var(--curve)}
+.register-line .leaders{flex:1;position:relative;align-self:center;height:2px;background:radial-gradient(circle,currentColor .75px,transparent 1.1px) left center/ .54cqw 100% repeat-x;color:#54534995;transform:translateY(.49cqw)}
+.register-line .leaders:after{content:'';position:absolute;inset:.5px 0;background:var(--print);transform-origin:0 50%;transform:scaleX(0);transition:transform .34s var(--curve)}
+.register-line .start-page{font:400 1.62cqw/1.12 var(--serif);min-width:2.9cqw;text-align:right;font-variant-numeric:tabular-nums;letter-spacing:-.055em;padding-top:.22cqw}
+.register-line[aria-current]:before{content:'';position:absolute;left:-1.86cqw;top:50%;width:.9cqw;height:1.63cqw;transform:translateY(-48%) rotate(-5deg);background:var(--print);clip-path:polygon(0 0,100% 0,100% 100%,50% 73%,0 100%)}
+.register-mobile{display:none}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ #reader:not(.quiet) .register-line:is(:hover,:focus-visible) .leaders:after{transform:scaleX(1)}
+ #reader:not(.quiet) .register-line:is(:hover,:focus-visible) .rubric{transform:translateX(.44cqw)}
+ #reader:not(.quiet) .register-line:is(:hover,:focus-visible) .start-page{transform:translateY(-.2cqw) rotate(-4deg) scale(1.12);transition-delay:.07s}
+ #reader:not(.quiet) .proof-window:hover .proof-plate>*{transform:translateY(-.55cqw) rotate(-2.2deg) scale(1.038)}
+}
+@media(max-aspect-ratio:11/10),(max-width:760px) and (min-height:520px){
+ #bookmark{--tail:4.72cqw;top:calc(100% - .04cqw)}.fore-edge{left:50%}
+ .register-desktop{display:none}.register-mobile{display:inline;font:400 3.3cqw/1.2 var(--serif);letter-spacing:-.04em;text-transform:none}
+ .register-list{padding:.55cqw 0 1.3cqw}.register-group h3{font-size:1.38cqw;margin:.85cqw 0 .24cqw}.register-line{max-height:5.4cqw;font-size:2.12cqw;gap:1.07cqw}
+ .register-line .start-page{font-size:2.09cqw}.register-line .leaders{background-size:.75cqw 100%}.register .index-foot{font-size:1.62cqw;min-height:3.3cqw}.register-line[aria-current]:before{width:1.18cqw;height:2cqw;left:-1.9cqw}
+ .fan-shadow{left:50%}
+}
+@media(max-height:540px) and (min-aspect-ratio:11/10){#bookmark{--tail:4.65cqw;height:7cqw}#bookmark .ribbon{min-width:10px}.register-group h3{font-size:1.37cqw}.register-line{font-size:1.98cqw}.register .index-foot,.proof-caption,.proof-caption span+span{font-size:1.45cqw}}
+@media(max-aspect-ratio:3/5) and (min-height:761px){.register-line{font-size:2.35cqw}.register-group h3{font-size:1.53cqw}}
+
+/* Quiet until touched. Keep the click area stationary as the ink or mechanism moves. */
+@media(prefers-reduced-motion:no-preference){
+ #reader.shut:not(.quiet,.turning) #binding-title{pointer-events:auto}
+ #binding-title span{display:inline-block;transform-origin:50% 84%;transition:transform .39s cubic-bezier(.15,.71,.23,1.22),text-shadow .36s var(--curve)}
+ #binding-title:hover span{transition-duration:.25s}
+ #reader.quiet #binding-title span{transform:none!important;text-shadow:none!important}
+ #reader:not(.quiet) :is(.tool,.extra button,.result strong,.index-foot,.folio-label),#reader:not(.quiet)~#insert :is(.sheet-facts,.inset-switch){position:relative}
+ #reader:not(.quiet) :is(.tool,.extra button,.page-foot button,.result strong):hover{text-decoration:none}
+ #reader:not(.quiet) :is(.tool,.extra button,.result strong,.index-foot,.folio-label):after{content:'';position:absolute;pointer-events:none;inset:auto 0 -.12em;height:1px;background:currentColor;transform:scaleX(0);transform-origin:100% 0;transition:transform .32s cubic-bezier(.23,.77,.22,1)}
+ #reader:not(.quiet) :is(.tool,.extra button):after{bottom:calc(50% - .9em)}
+ #reader:not(.quiet) :is(.tool,.extra button,.index-foot):is(:hover,:focus-visible):after,#reader:not(.quiet) button:is(:hover,:focus-visible) :is(.result strong,.folio-label):after{transform:scaleX(1);transform-origin:0 0}
+ #reader:not(.quiet) #open-book{overflow:hidden;isolation:isolate}
+ #reader:not(.quiet)~#insert .inset-switch{overflow:hidden;isolation:isolate}
+ #reader:not(.quiet) #open-book:before,#reader:not(.quiet)~#insert .inset-switch:before{content:'';position:absolute;inset:-5% -16%;z-index:-1;background:linear-gradient(111deg,transparent 29%,#ffffff15 43%,#ffffff38 50%,#ffffff15 54%,transparent 67%);transform:translateX(-100%);transition:transform .62s var(--curve);pointer-events:none}
+ #reader:not(.quiet) #open-book:is(:hover,:focus-visible):before,#reader:not(.quiet)~#insert .inset-switch:is(:hover,:focus-visible):before{transform:translateX(100%)}
+ #reader:not(.quiet) .jacket-art{transition:transform .87s cubic-bezier(.19,.77,.18,1),filter .6s}
+ #reader:not(.quiet) #pages>.jacket:is(:hover,:focus-visible) .jacket-art{transform:translate(-50%,-51.35%) rotate(18deg) scale(1.038);filter:contrast(1.08) brightness(1.39)}
+ #reader:not(.quiet) #pages>.jacket:active .jacket-art{transform:translate(-50%,-50%) rotate(14deg) scale(.988);transition-duration:.14s}
+ #reader:not(.quiet) .wordmark svg,#reader:not(.quiet) .extra svg,#reader:not(.quiet)~#directory .x svg,#reader:not(.quiet)~#insert .x svg{transition:transform .46s cubic-bezier(.24,.88,.29,1.25)}
+ #reader:not(.quiet) .wordmark:is(:hover,:focus-visible) svg{transform:translate(-.12em,-.02em) skewX(-8deg) rotate(-8deg) scale(1.08)}
+ #reader:not(.quiet) #directory-button:is(:hover,:focus-visible) svg{transform:perspective(3em) rotateY(-27deg) skewY(-10deg) scale(1.12)}
+ #reader:not(.quiet) #to-cover:is(:hover,:focus-visible) svg{transform:perspective(3em) rotateY(40deg) rotate(-9deg) scale(1.17)}
+ #reader:not(.quiet) #motion:is(:hover,:focus-visible) svg{transform:rotate(-12deg) scale(1.19)}
+ #reader:not(.quiet)~:is(#directory,#insert) .x:is(:hover,:focus-visible) svg{transform:rotate(90deg) scale(.91)}
+ #reader:not(.quiet) #pages .page-foot [data-turn]{position:relative}
+ #reader:not(.quiet) #pages .page-foot [data-turn]:before{content:'';pointer-events:none;position:absolute;top:-.14cqw;right:-.84cqw;bottom:-.22cqw;width:3.7cqw;background:linear-gradient(133deg,transparent 48%,var(--hair) 71%,var(--veil) 79%);clip-path:polygon(100% 0,100% 100%,0 100%);transform:scale(0);transform-origin:100% 100%;transition:transform .35s var(--curve)}
+ #reader:not(.quiet) #pages .left .page-foot [data-turn]:before{right:auto;left:-1.05cqw;scale:-1 1;transform-origin:center}
+ #reader:not(.quiet) #pages .page-foot [data-turn]:is(:hover,:focus-visible):before{transform:scale(1)}
+ #reader:not(.quiet) #pages .page-foot [data-turn]:hover .folio-label{display:inline-block;rotate:-4deg}
+ #reader:not(.quiet) #pages .plate-bay .guilloche g{transform-box:view-box;transform-origin:50% 50%;transition:rotate .88s cubic-bezier(.18,.76,.16,1)}
+ #reader:not(.quiet) #pages .plate-bay:hover .guilloche g:nth-child(odd){rotate:32deg}
+ #reader:not(.quiet) #pages .plate-bay:hover .guilloche g:nth-child(even){rotate:-48deg}
+ #reader:not(.quiet)~#directory:not([data-pleat]) .toc-no{transition:transform .31s var(--curve),opacity .28s}
+ #reader:not(.quiet)~#directory .toc-no{transform-origin:0 50%}
+ #reader:not(.quiet)~#directory [data-jump]:is(:hover,:focus-visible) .toc-no{opacity:1;transform:translateX(.18em) scale(1.1)}
+ #reader:not(.quiet)~#insert .lg-row{position:relative}
+ #reader:not(.quiet)~#insert .lg-row:before{content:'';position:absolute;inset:0 -.6cqw;pointer-events:none;background:linear-gradient(88deg,#43360e0d,#43360e04);transform:scaleX(0);transform-origin:0 0;transition:transform .46s var(--curve)}
+ #reader:not(.quiet)~#insert:not([data-flight]) .lg-row:hover:before{transform:scaleX(1)}
+ #reader:not(.quiet)~#insert .lg-share,#reader:not(.quiet)~#insert .lg-figure{transition:transform .39s var(--curve);transform-origin:50% 56%}
+ #reader:not(.quiet)~#insert:not([data-flight]) :is(.lg-row:hover .lg-share,.lg-stat:hover .lg-figure){transform:translateY(-.14em) rotate(-1deg) scale(1.04)}
+ #reader:not(.quiet)~#leaflet .unit-cost input{transition:box-shadow .24s,border-color .24s}
+ #reader:not(.quiet)~#leaflet .unit-cost input:is(:focus,:hover){border-color:currentColor;box-shadow:0 3px 8px #241e101a,inset 0 1px 2px #221d0d17}
+}
+#reader.quiet~dialog *,#reader.quiet~dialog *:before,#reader.quiet~dialog *:after{animation:none!important;transition:none!important}
+
+/* Printed circuits. The centreline between phases reads left to right;
+   a parallel bank shares a rail, even when it has two rows of type. */
+.paper.right{--wire:color-mix(in srgb,var(--print) 53%,transparent)}
+.steps .stage-copy{gap:.56cqw}
+[data-count="7"] .steps .stage-copy{gap:.4cqw}
+.steps .actors{
+  --space:.52em;--lead:.39em;--bridge:1.75em;
+  display:flex;align-items:flex-start;gap:var(--bridge);text-shadow:none;
+  color:var(--print);font-weight:570;letter-spacing:-.021em;line-height:1.2;
+}
+.mini-phase{position:relative;display:flex;flex-direction:column;gap:calc(2 * var(--lead) - 1px)}
+.mini-bank{display:flex;gap:var(--space)}
+.actor{display:block;position:relative}
+.actor-name{
+  display:flex;align-items:baseline;justify-content:center;padding:.21em .56em .24em;
+  border:1px solid var(--wire);border-radius:.28em;pointer-events:none;
+}
+.actor.optional .actor-name{border-style:dashed}
+.actor sup{line-height:0;font-weight:700;margin-left:.15em}
+/* The clickable rectangles never chase the pointer, even when the row
+   follows the hand. Counter the translation, not the hover animation. */
+#pages:not([inert])>.right .actor{pointer-events:auto}
+#pages .stage-copy,#pages .steps button:hover .stage-copy{transform:none;rotate:none;scale:none}
+#pages .stage-copy.quill-touch .actors{
+  translate:calc(0px - var(--quill-x,0px)) calc(0px - var(--quill-y,0px));
+  transition:translate .38s cubic-bezier(.18,.76,.18,1);
+}
+#pages .stage-copy[data-touch] .actors{transition-duration:.22s}
+.mini-bank:only-child:has(.actor + .actor){margin-bottom:var(--lead)}
+.mini-bank .actor::before,.mini-bank .actor::after,.mini-phase + .mini-phase::before{
+  position:absolute;pointer-events:none;border:0 solid var(--wire);
+}
+.mini-bank .actor:not(:first-child)::before,.mini-bank .actor:not(:last-child)::after{
+  content:'';top:100%;height:var(--lead);width:calc(50% + var(--space) / 2 + .5px);border-bottom-width:1px;
+}
+.mini-bank .actor:not(:first-child)::before{right:50%;border-right-width:1px}
+.mini-bank .actor:not(:last-child)::after{left:calc(50% - 1px)}
+.mini-bank .actor:first-child::after{border-left-width:1px;border-bottom-left-radius:.23em}
+.mini-bank .actor:last-child::before{border-bottom-right-radius:.23em}
+.mini-bank + .mini-bank .actor::before,
+.mini-bank + .mini-bank .actor::after{top:auto;bottom:100%;transform:scaleY(-1)}
+.mini-phase + .mini-phase::before{
+  content:'';right:100%;top:50%;width:var(--bridge);border-top-width:1px;
+}
+.page-foot .mini-legend{display:flex;align-items:center;gap:1.35em;white-space:nowrap;letter-spacing:0}
+.mini-key{display:flex;align-items:center;gap:.43em}
+.mini-key::before{content:'';width:1.52em;border-bottom:1px solid}
+.mini-key:first-child::before{height:.48em;border-inline:1px solid;border-radius:0 0 .22em .22em}
+
+/* Ink wells. Keep the numeral in the DOM, including while the pen clips it.
+   The two offset wet edges meet inside the hand-drawn ring. */
+.paper .ordinal{position:relative;isolation:isolate;background:none;transition:color .085s .075s;overflow:hidden}
+.paper .reference-list li:not(:first-child)::before{left:4.1cqw}
+.paper .reference-list .ordinal{
+  width:3cqw;height:3cqw;justify-content:center;color:var(--print);
+  outline:1px solid var(--wire);outline-offset:.07cqw;
+}
+.paper .ordinal::before,.paper .ordinal::after{
+  content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--print);
+  border-radius:62% 38% 49% 51% / 46% 57% 43% 54%;transform-origin:var(--wet-x,31%) var(--wet-y,70%);
+  transform:scale(0) rotate(-31deg);transition:transform .21s var(--curve),border-radius .18s;
+}
+.paper .ordinal::after{opacity:.32;transform-origin:calc(100% - var(--wet-x,39%)) calc(100% - var(--wet-y,48%));transition-duration:.16s}
+#pages .paper :is(.steps,.reference-list) button .ordinal{background:transparent;box-shadow:none}
+#pages .paper :is(.steps,.reference-list) button:is(:hover,:focus-visible):not(:has([data-ink])) .ordinal{color:var(--paper)}
+#pages .paper button:is(:hover,:focus-visible):not(:has([data-ink])) .ordinal::before,
+#pages .paper button:is(:hover,:focus-visible):not(:has([data-ink])) .ordinal::after{
+  border-radius:50%;transform:scale(1) rotate(0);transition-duration:.35s,.32s;transition-timing-function:cubic-bezier(.32,.08,.16,1),ease;
+}
+#pages .paper button:is(:hover,:focus-visible):not(:has([data-ink])) .ordinal::after{transition-duration:.21s}
+
+/* The title lifts with touch.js; ink travels along the hand-off then
+   reaches every member of a parallel phase on the same beat. */
+#pages .paper :is(.steps,.reference-list) button:is(:hover,:focus-visible):not(:has([data-ink])){
+  --wire:var(--print);--wash:var(--veil);--signal:1;
+}
+.actor-name{background:var(--wash,transparent);transition:color .14s,background-color .17s,border-color .18s}
+.mini-feed{position:absolute;inset:0;pointer-events:none;width:100%;height:100%;stroke-width:1.1;fill:none;stroke:var(--print);overflow:visible}
+.mini-feed path{stroke-dasharray:1;stroke-dashoffset:1;opacity:0}
+@media (hover:hover){
+  #pages .paper .actor:hover .actor-name{color:var(--paper);background:var(--print);transition-delay:0s}
+}
+@media (prefers-reduced-motion:no-preference){
+  #reader:not(.quiet) #pages .steps button:is(:hover,:focus-visible):not(:has([data-ink])){
+    --stamp:mini-impress;--pass:mini-pass;--join:mini-rail;--pulse:mini-pulse;--feed:mini-arrive;
+  }
+  .mini-feed path{animation:var(--feed,none) .24s var(--curve) .055s both}
+  .actor-name{animation:var(--stamp,none) .34s var(--curve) calc(.085s + var(--beat) * 105ms)}
+  @media(hover:hover) and (pointer:fine){
+    #reader:not(.quiet) #pages .actor-name{transition-property:color,background-color,border-color,translate,box-shadow;transition-duration:.14s,.17s,.18s,.26s,.28s}
+    #reader:not(.quiet) #pages .actor:hover .actor-name{translate:0 -.09em;box-shadow:0 .16em .2em #18161029;transition-delay:0s}
+  }
+  .steps button:is(:hover,:focus-visible) .actor-name{transition-delay:calc(var(--beat) * 70ms)}
+  .mini-phase + .mini-phase::before{transform-origin:left center;animation:var(--pass,none) .27s var(--curve) .14s}
+  .mini-phase + .mini-phase::after{
+    content:'';position:absolute;top:calc(50% - .16em);right:100%;width:.36em;height:.36em;
+    border-radius:50%;opacity:0;background:var(--print);animation:var(--pulse,none) .29s ease-in-out .14s;
+  }
+  .actor::before,.actor::after{animation:var(--join,none) .31s var(--curve) .12s}
+  #reader:not(.quiet) #pages .steps strong{transition:translate .22s var(--curve);translate:calc(var(--signal,0) * .16em) 0}
+}
+@keyframes mini-arrive{0%{stroke-dashoffset:1;opacity:0}25%{opacity:.9}100%{stroke-dashoffset:0;opacity:.8}}
+@keyframes mini-impress{0%,100%{transform:none}42%{transform:translateY(-.08em) scale(1.035)}}
+@keyframes mini-pass{0%{transform:scaleX(.05);opacity:.4}70%{transform:scaleY(1.85)}100%{transform:none}}
+@keyframes mini-pulse{0%{transform:translateX(calc(.36em - var(--bridge)))}18%,75%{opacity:1}100%{transform:none;opacity:0}}
+@keyframes mini-rail{0%{opacity:.2;scale:.15 1}65%{opacity:1;scale:1 1.35}100%{scale:1}}
+
+@media (max-aspect-ratio:11/10), (max-width:760px) and (min-height:520px){
+  /* The 80% cap belongs on the header cell, not its shrink-to-fit child:
+     the latter needlessly folds even short titles onto a second line. */
+  .running>span:first-child:has(.mini-title){max-width:80%}
+  .paper .mini-title{max-width:100%}
+  .steps .actors{--space:.42em;--bridge:1.35em;font-size:1.8cqw}
+  .steps .actors:not([data-size="1"],[data-size="2"]){font-size:1.63cqw}
+  .steps .actor-name{padding:.2em .42em .23em}
+  .paper .reference-list li:not(:first-child)::before{left:4.8cqw}
+  .paper .reference-list .ordinal{width:3.7cqw;height:3.7cqw}
+  .page-foot .mini-legend{font-size:1.44cqw;gap:1.15em}
+}
+@media(max-height:530px) and (max-aspect-ratio:11/10){
+  [data-count="7"] .stage-copy strong{font-size:2.35cqw}
+  .steps .actor-name{padding-block:.11em .14em}
+  .paper .reference-list.canon button{font-size:2.26cqw}
+}
+@media(max-height:640px) and (min-aspect-ratio:11/10){
+  .steps .actors{font-size:1.5cqw;--lead:.35em;--space:.42em;--bridge:1.25em}
+  .steps .actor-name{padding:.15em .35em}
+  .page-foot .mini-legend{font-size:1.2cqw}
+}
+/* The light runs across two opposing creases and vanishes on flat paper.
+   No copies of the note, focus targets or live calculator are needed. */
+#leaflet.slip-air::backdrop{background:transparent}
+.slip-wash{position:fixed;inset:0;z-index:33;background:#14140f54;pointer-events:none}
+#leaflet.slip-return:not([open]){display:flex;flex-direction:column;z-index:34;pointer-events:none}
+#leaflet.slip-return *{pointer-events:none!important}
+.slip-fold,.slip-fold:before,.slip-fold:after{position:absolute;inset:0;pointer-events:none}
+.slip-fold{z-index:18;background:var(--paper);overflow:hidden}
+.slip-fold:before,.slip-fold:after{content:'';height:50%}
+.slip-fold:before{background:linear-gradient(174deg,#fff8,transparent 55%),linear-gradient(#95876c21,transparent 10%,#81745421 88%,#53452738);box-shadow:inset 0 -1px #6f5e3524}
+.slip-fold:after{top:50%;background:linear-gradient(#fffffcbb,#fff1 19%,#91754019 85%,#45351623);box-shadow:inset 0 1px #fff9}
+.slip-fold b,.slip-heading{position:absolute;display:block;z-index:1;user-select:none;pointer-events:none}
+.slip-fold b{left:50%;top:50%;white-space:nowrap;width:max-content;max-width:96%;overflow:hidden;text-overflow:ellipsis;text-align:center;font:700 clamp(12px,1vw,16px)/1.35 var(--sans);letter-spacing:-.02em}
+.slip-heading{margin:0;overflow-wrap:anywhere;transform-origin:0 50%}
+
+/* A folding insert inside the slip. Keep the summary's hit area stationary. */
+.paper-dialog .note-body details[open] summary{padding-bottom:1em}
+#leaflet summary{touch-action:manipulation}
+#leaflet summary:focus-visible,.table-box:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#leaflet details summary:after{content:'';width:.62em;height:1em;align-self:center;
+  background:linear-gradient(currentColor 0 0) center/100% 1.4px no-repeat,linear-gradient(currentColor 0 0) center/1.4px 62% no-repeat}
+#leaflet details[open]:not(.slip-closing) summary:after{background-size:100% 1.4px,1.4px 0%}
+.slip-text{display:flow-root;transform-origin:50% 0}
+.slip-bending .slip-text{overflow:hidden}
+#leaflet .table-box{overscroll-behavior-x:contain;scrollbar-width:thin;font-variant-numeric:tabular-nums}
+#leaflet .table-box :is(th,td)>span{display:block;overflow-wrap:break-word}
+#leaflet .table-box :is(th,td):first-child{min-width:9.5em}
+#leaflet details .table-box table{min-width:57em}
+#leaflet .result-ref{display:block;text-align:left;font-weight:680;text-decoration:underline dotted;text-underline-offset:.21em;text-decoration-thickness:1px;text-decoration-color:var(--line)}
+#leaflet .result-ref:is(:hover,:focus-visible){text-decoration-style:solid;text-decoration-color:currentColor}
+#leaflet .result-ref:focus-visible{outline-offset:-1px}
+#leaflet .test-result summary{scroll-margin-top:.4em}
+#leaflet .table-box tbody tr:active{background-color:#695b3916}
+@media (any-hover:hover) and (any-pointer:fine){
+  #leaflet .table-box tbody tr:hover{background-color:#695b3910}
+  #leaflet .table-box :is(th,td):hover{background-color:#695b3910}
+}
+@media (prefers-reduced-motion:no-preference){
+  #reader:not(.quiet)~#leaflet summary:after{transition:background-size .2s var(--curve),rotate .26s var(--curve)}
+  #reader:not(.quiet)~#leaflet details[open]:not(.slip-closing) summary:after{rotate:180deg}
+  #reader:not(.quiet)~#leaflet .table-box :is(tr,td,th){transition:background-color .19s}
+  #reader:not(.quiet)~#leaflet .table-box :is(th,td)>span{transition:translate .21s var(--curve),text-shadow .23s}
+  #reader:not(.quiet)~#leaflet[open] .unit-cost output>span{animation:slip-sum .2s var(--curve) both}
+  @media (any-hover:hover) and (any-pointer:fine){
+    #reader:not(.quiet)~#leaflet .table-box :is(th,td):hover>span{translate:0 -1.5px;text-shadow:.5px 3px 5px #261e0b2b}
+  }
+}
+@keyframes slip-sum{from{opacity:.45;transform:translateY(3px)}}
+
+/* Match the centred, contained Cycles plates. Don't draw their translucent
+   shadows twice or put a hit target between the desk and the pointer. */
+.prop .prop-plate{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.prop.live-plate{background-size:0 0}
+.prop.live-plate .prop-plate{display:block}
+
+/* Keep the point on the desk. ink.js reads this very matrix at take-off;
+   the writing class immediately gives it sole control of the pen again. */
+#reader:not(.quiet) #nib.poised:not(.writing){transform:var(--pen-rest) rotate(var(--pen-tilt));transition:none}
+#reader:not(.quiet) #nib.poised:not(.writing)::after{
+  content:'';position:absolute;inset:25% 6% 28% 9%;pointer-events:none;
+  background:linear-gradient(108deg,transparent 34%,#fff2 46%,#fff9 49%,#fff3 52%,transparent 62%) var(--pen-shine) 50% / 38% 100% no-repeat;
+  opacity:var(--pen-gloss);border-radius:12% / 50%
+}

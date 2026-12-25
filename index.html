@@ -10,7 +10,7 @@
 <style>html{background:#eeede9}html[data-design=classic]{background:#e9e6dc}#retry{font:16px system-ui;position:fixed;inset:30% 12%;text-align:center}#retry button{font:inherit;padding:9px 16px;background:#191918;color:white;border-radius:24px;border:none;cursor:pointer}</style>
 <script>// One document owns one renderer. Navigation frees the other view, including GL contexts.
 window.Atlas = (() => {
-  const files = {"classic":{"css":"atlas-classic.css?v=db24e7d3efbb","js":"atlas-classic.js?v=4488cb3a4b19","fonts":["atlas-media/classic/display-latin.woff2?v=54964684c2ac","atlas-media/classic/display-cyrillic.woff2?v=bc1c595ea09d"]},"book":{"css":"atlas-book.css?v=3d853916657d","js":"atlas-book.js?v=8a4471716d78","fonts":["atlas-media/book/art/prata.woff2?v=e995ec99898a","atlas-media/book/art/manrope.woff2?v=86a5daae419c"],"cover":"atlas-media/book/art/loop.webp?v=9aa2a639764d"},"insert":{"css":"atlas-insert.css?v=a10b54b137d0","js":"atlas-insert.js?v=9e4feb472e20"},"workflows":"atlas-data/workflows.json?v=158e7b33e524","costs":"atlas-data/costs.json?v=5828820e8872","lab":"atlas-data/lab.json?v=20e82f1d5a49"};
+  const files = {"classic":{"css":"atlas-classic.css?v=db24e7d3efbb","js":"atlas-classic.js?v=4488cb3a4b19","fonts":["atlas-media/classic/display-latin.woff2?v=54964684c2ac","atlas-media/classic/display-cyrillic.woff2?v=bc1c595ea09d"]},"book":{"css":"atlas-book.css?v=b161aabd4f5c","js":"atlas-book.js?v=a30358713836","fonts":["atlas-media/book/art/prata.woff2?v=e995ec99898a","atlas-media/book/art/manrope.woff2?v=86a5daae419c"],"cover":"atlas-media/book/art/loop.webp?v=9aa2a639764d"},"insert":{"css":"atlas-insert.css?v=a10b54b137d0","js":"atlas-insert.js?v=dda6e2986161"},"workflows":"atlas-data/workflows.json?v=158e7b33e524","costs":"atlas-data/costs.json?v=5828820e8872","lab":"atlas-data/lab.json?v=20e82f1d5a49"};
   const here = new URL(location.href), query = here.searchParams, hash = here.hash.slice(1);
   const key = 'nwork:design:v1', byId = id => document.getElementById(id);
   let saved = ''; try { saved = localStorage.getItem(key); } catch {}
@@ -150,9 +150,12 @@ window.Atlas = (() => {
     </div>
     <div id="stand">
       <div id="binding">
-        <div class="boards" aria-hidden="true"><div class="board back-left"></div><div class="board back-right"></div><div class="ribbon"></div></div>
+        <div class="boards" aria-hidden="true"><div class="board back-left"></div><div class="board back-right"></div>
+          <div class="fore-edge"><i></i><i></i><i></i><i></i></div>
+        </div>
         <div id="pages"></div>
         <div id="lift" aria-hidden="true" inert></div>
+        <button id="bookmark" type="button" aria-label="Закладка: открыть оглавление в книге" aria-pressed="false" aria-controls="pages"><span class="ribbon" aria-hidden="true"></span></button>
       </div>
     </div>
     <div id="nib" aria-hidden="true"><img alt="" src="atlas-media/book/art/pen.webp?v=6eecdd982845" draggable="false" width="1496" height="144"></div>
