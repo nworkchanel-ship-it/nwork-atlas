@@ -14,8 +14,8 @@ const el=(tag,cls,html='')=>{const node=document.createElement(tag);node.classNa
 const numWord=(count,one,two,many)=>`${count} ${count%100>=11&&count%100<=14?many:count%10===1?one:[2,3,4].includes(count%10)?two:many}`;
 const blank='&nbsp;';
 const backMatter=[
-  {id:'benchmark',title:'Тесты моделей',intro:'Выбери задачу, чтобы сравнить результаты. Нажми на название модели в таблице, чтобы увидеть её замеры.',group:'Лаборатория'},
-  {id:'limits',title:'Расход и лимиты',intro:'Сколько уходит на одну связку и на неделю работы. Внутри каждого расчёта есть этапы запуска и доли подписок.',group:'Лаборатория'},
+  {id:'benchmark',title:'Тесты моделей',intro:'Оторви лист, чтобы сравнить модели по качеству, времени и цене. Справа можно открыть отдельный тест.',group:'Лаборатория'},
+  {id:'limits',title:'Расход и лимиты',intro:'Оторви лист, чтобы сравнить расходы за запуск и за неделю. Внутри - лимиты подписок, доплаты и ставки API.',group:'Лаборатория'},
   {id:'canon',title:'Правила выпуска',intro:'От работы с исходниками до проверки готового выпуска. Открой нужное правило, чтобы прочитать его целиком.',group:'Редакция'},
   {id:'team',title:'Команда и запуск',intro:'Кто ведёт связку, кто собирает материал и из какого чата начать работу.',group:'Редакция'}
 ];
@@ -52,8 +52,10 @@ function engraving(idx){
   }
   return `<svg class="guilloche" viewBox="0 0 192 166" aria-hidden="true"><g>${passes[0]}</g><g>${passes[1]}</g></svg>`;
 }
+const hasFolio=route=>route?.id==='benchmark'||route?.id==='limits';
+const folioOpener=route=>`data-unfold="folio" aria-label="Оторвать лист: ${esc(route.title)}" aria-haspopup="dialog" aria-controls="insert"`;
 function leftSide(route,index){
-  const standard=!!route.stages;
+  const standard=!!route.stages,folio=hasFolio(route);
   const photo=prints[route.id];
   let lead=route.intro;
   if(lead.length>174){
@@ -62,13 +64,13 @@ function leftSide(route,index){
     if(lead.length>167)lead=lead.split(/\s*\((?:v\d|\d+[-–])|,\s*визуал\/графика/)[0].replace(/[.,;\s]+$/u,'')+'.';
   }
   const action=standard?`<button class="result" data-about><span>На выходе</span><strong>${esc(route.output)}</strong></button>`:
-    `<div class="reference-date">Данные на ${esc(route.id==='team'?data.date:labData.date)}</div>`;
+    `<div class="reference-date">${folio?`<span class="tear-hint">Оторвать лист <span aria-hidden="true">↗</span></span>`:''}Данные на ${esc(route.id==='team'?data.date:route.id==='limits'?labData.costs.date:labData.date)}</div>`;
   const art=photo?`<img class="plate" alt="" src="${photo}" width="510" height="510" decoding="async">`:engraving(Math.max(0,index-routes.length-1));
-  const opener=`data-unfold aria-label="Открыть блок-схему: ${esc(titleOf(route))}" aria-haspopup="dialog" aria-controls="insert"`;
-  const title=standard?`<button ${opener}>${esc(titleOf(route))}</button>`:esc(titleOf(route));
+  const opener=folio?folioOpener(route):`data-unfold aria-label="Открыть блок-схему: ${esc(titleOf(route))}" aria-haspopup="dialog" aria-controls="insert"`;
+  const title=standard||folio?`<button ${opener}>${esc(titleOf(route))}</button>`:esc(titleOf(route));
   const image=standard?`<button class="plate-bay" ${opener} tabindex="-1">${art}</button>`:`<div class="plate-bay">${art}</div>`;
   return `${head(`${svg('mark')} NWORK`,`${standard?'Связка':'Раздел'} / ${pad(index)}`)}
-    <div class="frontis">
+    <div class="frontis${folio?' folio-front':''}">
       <h2 class="chapter-title ${titleOf(route).length>13?'long':''}">${title}</h2>
       ${image}
       <p class="abstract">${esc(lead)}</p>
@@ -112,7 +114,8 @@ function appendix(r,index){
   if(r.id==='canon')items=labData.rules.map((v,i)=>['rule',i,v.title,'']);
   if(r.id==='team')items=[...data.leads.map((v,i)=>['lead',i,v.role,people[v.person].name]),...data.launch.map((v,i)=>['launch',i,v.title,'']),['cast',0,'Все модели',String(Object.keys(people).length)]];
   const list=items.map(([type,i,title,sub],j)=>`<li><button data-entry="${type}" data-index="${i}"><span class="ordinal">${pad(j+1)}</span><span>${esc(title)}</span>${sub?`<small>${esc(sub)}</small>`:''}</button></li>`).join('');
-  return `${head(esc(r.title),pad(items.length))}<ol class="reference-list ${r.id}">${list}</ol>${foot(index*2,index===chapters.length-1?'На обложку':'Справочник')}`;
+  const label=hasFolio(r)?`<button class="mini-title" ${folioOpener(r)}>${esc(r.title)} <span class="folio-mini" aria-hidden="true">↗</span></button><span class="route-caption">${esc(r.title)}</span>`:esc(r.title);
+  return `${head(label,pad(items.length))}<ol class="reference-list ${r.id}">${list}</ol>${foot(index*2,index===chapters.length-1?'На обложку':'Справочник')}`;
 }
 function compose(index){
   if(!index){const c=jacket();c.dataset.open='';c.setAttribute('aria-label','Открыть книгу «Связки»');return {left:null,right:c};}
@@ -121,6 +124,7 @@ function compose(index){
   const left=page('left',leftSide(route,index),colors[0]);
   const right=page('right',route.stages?workflow(route,index):appendix(route,index),colors[1]);
   left.dataset.id=right.dataset.id=route.id;
+  if(hasFolio(route))left.classList.add('folio-source');
   if(index===chapters.length-1)right.querySelector('[data-turn]').setAttribute('aria-label','Закрыть книгу');
   return {left,right};
 }
@@ -201,11 +205,11 @@ function stageNote(i,personId='',source=null){
   if(source){noteSource=source;source.unfold();}
 }
 function table(columns,rows,label){
-  return `<div class="table-box" role="region" aria-label="${esc(label)}" tabindex="0"><table><thead><tr>${columns.map(c=>`<th scope="col"><span>${esc(c)}</span></th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(s=>`<td><span>${esc(s)}</span></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return `<div class="table-box" role="region" aria-label="${esc(label)}" tabindex="0"><table><thead><tr>${columns.map(c=>`<th scope="col"><span>${esc(c)}</span></th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((s,i)=>`<td data-column="${esc(columns[i])}"><span>${esc(s)}</span></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 // A printed name in the comparison is a shortcut to its full measurement.
 // The short table may abbreviate a build; never route by row order alone.
-function linkMeasurements(host,test){
+function linkMeasurements(host,test,prefix='test-result-'){
   const records=host.querySelectorAll('.test-result');
   for(const tr of host.querySelectorAll('.table-box tbody tr')){
     const first=tr.cells[0],name=first.textContent,value=tr.cells[1]?.textContent;
@@ -213,7 +217,7 @@ function linkMeasurements(host,test){
     const matches=exact.length?exact:test.rows.filter(r=>r.value===value&&r.name.split(' (')[0]===name.split(' (')[0]);
     if(matches.length!==1)continue;
     const i=test.rows.indexOf(matches[0]),entry=records[i],label=el('button','result-ref');
-    entry.id='test-result-'+i;label.type='button';label.textContent=name;
+    entry.id=prefix+i;label.type='button';label.textContent=name;
     label.setAttribute('aria-controls',entry.id);label.setAttribute('aria-label','К замерам: '+matches[0].name);
     label.addEventListener('click',()=>{
       const summary=entry.querySelector('summary');
@@ -224,34 +228,62 @@ function linkMeasurements(host,test){
     first.replaceChildren(label);
   }
 }
-function testNote(t,origin){
+// The same five fields are printed on the quick slip and on the loose reference sheet.
+// A rank belongs to its run group; an aggregate is never another contestant.
+function testPrint(t){
   const summary=t.summaryTable;
-  const rows=t.rows.map((r,i)=>`<details class="test-result"><summary><span class="row-index">${pad(i+1)}</span><strong>${esc(r.name)}</strong><span class="score">${esc(r.value)}</span></summary>
-    <p>${esc(r.note)}</p><dl>${r.facts.map(f=>facts(f.label,f.value)).join('')}</dl></details>`).join('');
-  displayNote(`Тесты моделей / ${labData.date}`,`${h2(t.title)}<details class="rule"><summary>Как проверяли</summary><p>${esc(t.protocol)}</p></details>
+  const rows=t.rows.map((r,i)=>{
+    const m=Atlas.measure(r),group=r.group&&r.group!==t.rows[i-1]?.group?`<div class="stand-label">${esc(r.group)}</div>`:'';
+    const rank=r.rank===null?'Сводка':r.secondRank?`Места: ${r.rank} и ${r.secondRank}`:`Место ${r.rank}`;
+    const data=(label,value,cl)=>`<span class="${cl}" data-label="${esc(label)}" aria-label="${esc(label+': '+value)}">${esc(value)}</span>`;
+    return `${group}<details class="test-result"><summary>
+      <span class="row-index" aria-label="${rank}" title="${rank}">${m.place}</span><strong>${esc(r.name)}</strong>
+      ${data('Результат',r.value,'score')}${data('Время',m.time,'elapsed')}
+      <span class="api-rate" data-label="API" aria-label="${esc(m.reason+': '+m.price)}" title="${esc(m.reason+' · '+m.basis)}">${esc(m.price)}</span></summary>
+      <p class="basis"><b>${esc(m.reason)}.</b> ${esc(m.basis)}</p><p>${esc(r.note)}</p>
+      <dl>${r.facts.map(f=>facts(f.label,f.value)).join('')}</dl></details>`;
+  }).join('');
+  return `<details class="rule"><summary>Как проверяли</summary><p>${esc(t.protocol)}</p></details>
     ${summary?`<details class="rule"><summary>Сводные результаты</summary>${table(summary.columns,summary.rows,'Сводные результаты')}</details>`:''}
-    <h3>${esc(t.metric)}</h3>${rows}`,{origin,wide:true,mount:summary?host=>linkMeasurements(host,t):null});
+    <div class="measure-guide"><b>${esc(t.metric)}</b><span>${t.rows.some(row=>row.measurement.kind==='equivalent')?'≈ расчёт по API':t.id==='images'?'За кадр или проход':'Без обращения к API'}</span></div>
+    <div class="ratings${t.id==='video'?' paired':''}"><div class="score-key" aria-hidden="true"><span title="Место">№</span><span>Модель</span><span>Результат</span><span>Время</span><span>Цена API</span></div>${rows}</div>`;
 }
-function priceNote(item,fromRoute=false,mount,origin){
-  if(fromRoute)origin=insert.querySelector('[data-breakdown]');
-  previousPrice=()=>priceNote(item,fromRoute,mount);
-  const budget=labData?.costs||tariff;
+function testNote(t,origin){
+  displayNote(`Тесты моделей / ${labData.date}`,h2(t.title)+testPrint(t),{origin,wide:true,mount:t.summaryTable?host=>linkMeasurements(host,t):null});
+}
+function pricePrint(item,budget,large=false){
   const pools=budget.pools, tokens=item.tokens?facts('Объём',item.tokens):'';
   const values=item.shares.map(s=>{
     const p=pools.find(p=>p.id===s.pool);
     const cash=s.display.includes('$');
     const bar=cash?'':`<meter min="0" max="100" value="${Number(s.percent)}" aria-label="${esc(p.title)}" aria-valuetext="${esc(s.display)}"></meter>`;
-    return `<div class="share"><div><b>${cash?'Доплата OpenRouter':esc(p.title)}</b><span>${esc(s.display)}</span></div>${bar}</div>`;
+    const period=large&&!cash?`<small class="pool-period">${esc(p.period)}</small>`:'';
+    return `<div class="share"><div><b>${cash?'Доплата OpenRouter':esc(p.title)}${period}</b><span>${esc(s.display)}</span></div>${bar}</div>`;
   }).join('');
   const commands=item.phases.map(p=>`<p>${esc(p.title)}</p><code>${esc(p.cmd)}</code>`).join('');
-  displayNote(`Расход / ${budget.date}`,`${h2(item.title)}<p>${esc(item.note)}</p><dl>${item.apiCost?facts('По ставкам API',item.apiCost):''}${tokens}</dl>
-    <h3>${item.shares.some(s=>s.display.includes('$'))?'Доли лимитов и доплаты':'Доли лимитов'}</h3>${values}${commands?`<details class="rule"><summary>Запуск по этапам</summary>${commands}</details>`:''}`,
+  const sum=large&&item.apiCost?.match(/^[~≈]?\s*\$[\d.,–-]+/);
+  const price=sum?`<div class="account-sum"><div>Эквивалент API<small>${item.id==='week'?'За неделю':'За запуск'} · не списание</small></div><strong>${esc(sum[0].replace(/^~/,'≈ '))}</strong></div>`:'';
+  const api=item.apiCost&&item.apiCost!==sum?.[0]?facts('По ставкам API',item.apiCost):'';
+  const basis=`<p>${esc(item.note)}</p><dl>${api}${tokens}</dl>`;
+  const quota=`<h3>${item.shares.some(s=>s.display.includes('$'))?'Доли лимитов и доплаты':'Доли лимитов'}</h3>${values}`;
+  const schedule=commands?`<details class="rule"><summary>Запуск по этапам</summary>${commands}</details>`:'';
+  if(large&&item.id!=='week')return `${price}${quota}<details class="rule"><summary>Что входит в расчёт</summary>${basis}</details>${schedule}`;
+  return `${price}${basis}${quota}${schedule}`;
+}
+function priceNote(item,fromRoute=false,mount,origin){
+  if(fromRoute)origin=insert.querySelector('[data-breakdown]');
+  previousPrice=()=>priceNote(item,fromRoute,mount);
+  const budget=labData?.costs||tariff;
+  displayNote(`Расход / ${budget.date}`,h2(item.title)+pricePrint(item,budget),
     {origin,mount,direction:-1,nav:goLink('Ставки и подписки','data-entry="rates" data-index="0"')+(fromRoute?goLink('Все расчёты',`data-jump="${chapters.findIndex(c=>c.id==='limits')}"`):'')});
+}
+function ratesPrint(costs){
+  const pool=costs.pools.map(p=>`<details class="rule"><summary>${esc(p.title)} · ${esc(p.period)}</summary><p>${esc(p.detail)}</p></details>`).join('');
+  return `<div class="tariff-print">${pool}<h3>Ставки API</h3>${table(['Модель','Вход','Кэш','Выход'],(costs.rates||[]).map(p=>[p.name,p.input,p.cache,p.output]),'Ставки API')}</div>`;
 }
 function ratesNote(origin){
   const costs=labData?.costs||tariff;
-  const pool=costs.pools.map(p=>`<details class="rule"><summary>${esc(p.title)} · ${esc(p.period)}</summary><p>${esc(p.detail)}</p></details>`).join('');
-  displayNote(`Расход / ${costs.date}`,`${h2('Ставки и подписки')}${pool}<h3>Ставки API</h3>${table(['Модель','Вход','Кэш','Выход'],(costs.rates||[]).map(p=>[p.name,p.input,p.cache,p.output]),'Ставки API')}`,{origin,wide:true,back:previousPrice});
+  displayNote(`Расход / ${costs.date}`,h2('Ставки и подписки')+ratesPrint(costs),{origin,wide:true,back:previousPrice});
 }
 let previousPrice=null;
 function openEntry(type,i){
@@ -1165,15 +1197,16 @@ const noteSlips=(()=>{
       motion.currentTime=opening?0:duration;run(opening);
     }catch{end();}
   }
-  noteBody.addEventListener('click',e=>{
-    const summary=e.target.closest('summary');
-    if(!summary||e.defaultPrevented||!enabled())return;
-    e.preventDefault();toggle(summary.parentElement);
-  });
-  noteBody.addEventListener('focusin',e=>{
-    if(e.target.closest('.slip-text'))folds.get(e.target.closest('details'))?.end();
-  });
-
+  for(const area of [noteBody,$('insert-body')]){
+    area.addEventListener('click',e=>{
+      const summary=e.target.closest('summary');
+      if(!summary||e.defaultPrevented||!enabled())return;
+      e.preventDefault();toggle(summary.parentElement);
+    });
+    area.addEventListener('focusin',e=>{
+      if(e.target.closest('.slip-text'))folds.get(e.target.closest('details'))?.end();
+    });
+  }
   function finish(){
     flight?.end();
     for(const fold of folds.values())fold.end();
@@ -1350,13 +1383,12 @@ const noteSlips=(()=>{
   for(const type of ['resize','pagehide'])window.addEventListener(type,finish,{passive:true});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)finish();});
   reduce.addEventListener('change',finish);$('motion').addEventListener('click',finish);
-  return {prepare,show,leave};
+  return {prepare,show,leave,finish};
 })();
 
 // Desk still life. Work in still.py's orthographic camera coordinates, not
 // viewport pixels. The original CSS pose, perspective and shadows stay intact.
 (()=>{
-  if(!window.DOMMatrix)return;
   const table=$('desk'),tau=2*Math.PI,clamp=n=>Math.max(-1,Math.min(1,n));
   const circle=(c,x,y,r,k=1)=>{c.moveTo(x+r,y);c.ellipse(x,y,r,r*k,0,0,tau);};
   // Turn a circular part in its own plane, then project it back. Each height
@@ -1409,7 +1441,7 @@ const noteSlips=(()=>{
     const layer=document.createElement('canvas');layer.width=400;layer.height=216;
     const c=layer.getContext('2d');c.drawImage(photo,-277,-247);
     const pixels=c.getImageData(0,0,400,216),d=pixels.data;
-    const clean=layer.cloneNode(),base=clean.getContext('2d'),bed=c.getImageData(0,0,400,216);
+    const clean=layer.cloneNode(),base=clean.getContext('2d'),bed=new ImageData(d.slice(),400,216);
     // Recover the baffles hidden under the panes from the unlit upper-right
     // quadrant, at the same optical radius. Leave all other grain untouched.
     for(let i=0;i<d.length;i+=4){
@@ -1423,25 +1455,32 @@ const noteSlips=(()=>{
     }
     base.putImageData(bed,0,0);c.putImageData(pixels,0,0);return {layer,clean};
   }
-  function aperture(c,open,twist){
+  function aperture(c,hover,twist){
     c.save();c.translate(477.37,445.1);c.scale(1,.984808);
     c.beginPath();circle(c,0,0,148);c.clip();
-    c.fillStyle='#0d0d0d';c.fillRect(-149,-149,298,298);
-    glow(c,4,43,86,'#171717');
-    // Ten overlapping leaves, each trailing its neighbour along a curved seam.
-    const step=tau/10, r=68-35*open, a=.69+.27*open;
-    const tipX=169*Math.cos(a),tipY=169*Math.sin(a),bend=111-12*open;
-    c.rotate(twist-.038);
+    c.fillStyle='#08090a';c.fillRect(-149,-149,298,298);
+    glow(c,5,52,102,'#1b1b1b');
+    // Opposing edges share a Bezier. Keep the pivot under the retaining ring;
+    // the focus spring can breathe through a wide stop, never reopen a shut one.
+    const step=tau/10,r=(111-19*hover)*(1-stop),a=.51+.58*stop;
+    const tipX=176*Math.cos(a),tipY=176*Math.sin(a),bend=136-46*stop;
+    c.rotate(twist-.038+.81*stop);
     for(let i=0;i<10;i++){
-      c.beginPath();c.moveTo(r,0);c.quadraticCurveTo(bend,23,tipX,tipY);
-      c.rotate(step);c.lineTo(tipX,tipY);c.quadraticCurveTo(bend,23,r,0);c.closePath();
-      c.fillStyle=['#1b1b1b','#1c1c1c','#1e1e1e'][i%3];c.fill();
-      c.strokeStyle='#101010';c.lineWidth=1.15;c.stroke();
+      const steel=c.createLinearGradient(r,0,tipX,tipY);
+      steel.addColorStop(0,'#252629');steel.addColorStop(.45,'#47484a');steel.addColorStop(1,'#202022');
+      c.beginPath();c.moveTo(r,0);c.quadraticCurveTo(bend,12,tipX,tipY);
+      c.rotate(step);c.lineTo(tipX,tipY);c.quadraticCurveTo(bend,12,r,0);c.closePath();
+      c.fillStyle=steel;c.fill();c.strokeStyle='#0a0a0b';c.lineWidth=2.3;c.stroke();
+      c.beginPath();c.moveTo(r,2);c.quadraticCurveTo(bend-2,16,tipX-3,tipY);
+      c.strokeStyle='#e4e6e845';c.lineWidth=1.45;c.stroke();
     }
-    glow(c,-91,72,180,'#ffffff0c');c.restore();
+    const rim=c.createRadialGradient(0,0,64,0,0,149);
+    rim.addColorStop(0,'transparent');rim.addColorStop(1,'#030304be');
+    c.fillStyle=rim;c.fillRect(-160,-160,320,320);
+    glow(c,-91,72,180,'#ffffff0d');c.restore();
   }
   function focus({ctx:c,photo,glass},lift,x,y,lag){
-    const cx=477.37,cy=411.97,k=.984808,turn=.43*lift+.3*y-.19*x;
+    const cx=477.37,cy=411.97,k=.984808,turn=.43*lift+.3*y-.19*x+.14*stroke;
     // Distance scale is recessed behind the barrel; do not rotate the teeth,
     // side wall or cast shadow with the front inscription.
     c.save();c.beginPath();circle(c,cx,440.43,366,k);circle(c,cx,cy,335,k);
@@ -1456,10 +1495,10 @@ const noteSlips=(()=>{
     c.save();c.beginPath();circle(c,cx,419,207,k);c.clip();
     c.drawImage(photo,0,0);c.drawImage(glass.clean,277,247);
     aperture(c,Math.max(-.15,Math.min(1.27,1.52*lift-.68*lag-.26*x)),turn*.87);
-    glow(c,384+47*x,344+34*y,172,`rgba(255,255,255,${Math.max(0,lift*.058)})`);
+    glow(c,384+47*x+151*stroke,344+34*y,172,`rgba(255,255,255,${Math.max(0,lift*.058+stroke*.09)})`);
+    c.globalAlpha=1-.22*stop;
     c.drawImage(glass.layer,0,0,198,216,277+20*x+12*lag,247+15*y+6*lag,198,216);
     c.drawImage(glass.layer,198,0,202,216,475-12*x-8*lag,247-11*y,202,216);
-    if(lift<.17){c.globalAlpha=1-Math.max(0,lift)/.17;c.drawImage(photo,0,0);}
     c.restore();
   }
 
@@ -1498,18 +1537,90 @@ const noteSlips=(()=>{
     if(!i.photo){
       const src=getComputedStyle(i.node).backgroundImage.match(/^url\(["']?(.*?)["']?\)$/)?.[1];
       if(!src)return false;
-      i.photo=new Image();i.photo.onload=()=>{if(i===over)wake();};i.photo.src=src;
+      i.photo=new Image();i.photo.onload=()=>{if(i===lens)restLens();if(i===over)wake();};i.photo.src=src;
     }
     if(!i.photo.naturalWidth)return false;
     const layer=el('canvas','prop-plate');layer.width=i.w;layer.height=i.h;
     const c=layer.getContext('2d');if(!c)return false;
     c.drawImage(i.photo,0,0);
     if(i.draw===focus)i.glass=reflections(i.photo);
-    i.node.append(layer);i.ctx=c;return true;
+    layer.setAttribute('aria-hidden','true');i.node.append(layer);i.ctx=c;return true;
   }
+  // The switch is a child of the actual plate, so every projection, including
+  // an in-flight turn, carries the elliptical hit area with the optical axis.
+  const lens=items[1],key='nwork:exposure:v1',root=document.documentElement;
+  const meta=document.querySelector('meta[name="theme-color"]');
+  const iris=el('button','iris-control'),compact=el('button','iris-control',
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path/></svg>');
+  iris.id='iris';compact.id='iris-compact';compact.hidden=true;
+  lens.node.parentElement.removeAttribute('aria-hidden');items[2].node.setAttribute('aria-hidden','true');
+  lens.node.append(iris);$('motion').before(compact);
+  const glyph=compact.querySelector('path'),shade=el('div','iris-shade');
+  shade.setAttribute('aria-hidden','true');reader.append(shade);
+  let dark=root.dataset.theme==='dark',stop=0,stroke=0,travel=null;
+  if(!root.dataset.theme)try{dark=localStorage.getItem(key)==='dark';}catch{}
+  function restLens(){
+    if(!prepare(lens))return;
+    focus(lens,0,0,0,0);lens.node.classList.add('iris-set');
+  }
+  function drawStop(value){
+    stop=value;stroke=travel?Math.sin(Math.PI*stop):0;
+    lens.node.classList.toggle('iris-throw',!!travel);
+    shade.style.opacity=String(stroke);
+    // The small six-leaf mark follows the same stop, even on a touch screen.
+    let d='';const r=4.9*(1-stop),xy=(a,r)=>`${12+Math.cos(a)*r} ${12+Math.sin(a)*r}`;
+    for(let i=0;i<6;i++){
+      const a=i*tau/6+.62*stop;
+      d+=`M${xy(a+tau/6,r)}L${xy(a,r)}Q${xy(a+.26,6.6)} ${xy(a+1.06,10)}`;
+    }
+    glyph.setAttribute('d',d);
+    if(!lens.rest)restLens();
+  }
+  function expose(next,animate){
+    dark=next;const theme=dark?'dark':'light';
+    root.dataset.theme=theme;
+    if(meta)meta.content=dark?'#17191b':'#eeede9';
+    for(const button of [iris,compact]){
+      button.setAttribute('aria-pressed',String(dark));
+      button.title=dark?'Открыть диафрагму · Светлая тема':'Закрыть диафрагму · Тёмная тема';
+    }
+    travel=null;
+    if(animate&&!stopMotion()&&!document.hidden&&stop!==Number(dark)){
+      travel={start:performance.now(),from:stop,duration:dark?350:390};
+      lens.node.classList.add('iris-throw');wake();
+    }else drawStop(Number(dark));
+  }
+  function toggle(){
+    expose(!dark,true);
+    const theme=root.dataset.theme;
+    try{localStorage.setItem(key,theme);}catch{}
+    window.dispatchEvent(new CustomEvent('atlas:exposure',{detail:{theme}}));
+  }
+  for(const button of [iris,compact]){
+    button.type='button';button.setAttribute('aria-label','Тёмная тема');
+    button.addEventListener('click',toggle);
+  }
+  // One tab stop. Keep the exposed part of the lens clickable even if the
+  // book has slid it almost entirely out of view.
+  const small=matchMedia('(max-width:760px), (max-height:480px)');
+  function dockIris(full){
+    const fallback=!full||small.matches;
+    iris.tabIndex=fallback?-1:0;
+    if(fallback)compact.hidden=false;
+    else iris.removeAttribute('aria-hidden');
+    if(document.activeElement===(fallback?iris:compact)) (fallback?compact:iris).focus({preventScroll:true});
+    if(fallback)iris.setAttribute('aria-hidden','true');
+    compact.hidden=!fallback;
+  }
+  iris.addEventListener('focus',()=>{if(iris.tabIndex<0)compact.focus({preventScroll:true});});
+  if(window.IntersectionObserver){
+    const visibility=new IntersectionObserver(entries=>dockIris(entries[entries.length-1].intersectionRatio>=.995),{threshold:.995});
+    visibility.observe(iris);
+    small.addEventListener('change',()=>{visibility.unobserve(iris);visibility.observe(iris);});
+  }else dockIris(false);
   function clear(i){
     i.rest=i.springs=null;
-    if(i.draw!==pen){i.node.classList.remove('live-plate');return;}
+    if(i.draw!==pen){i.node.classList.remove('live-plate');if(i===lens)restLens();return;}
     nib.classList.remove('poised');
     for(const key of ['rest','tilt','gloss','shine'])nib.style.removeProperty('--pen-'+key);
   }
@@ -1530,6 +1641,11 @@ const noteSlips=(()=>{
     frame=0;
     if(stopMotion()||document.hidden||reader.classList.contains('turning')){reset();return;}
     if(point)pick();
+    if(travel){
+      const {start,from,duration}=travel,t=Math.min(1,Math.max(0,(now-start)/duration));
+      if(t===1)travel=null;else wake();
+      drawStop(Number(dark)+(from-Number(dark))*(1-t)**3*(1+3*t));
+    }
     const dt=last?Math.max(0,Math.min(.05,(now-last)/1000)):1/60;last=now;
     const steps=Math.max(1,Math.ceil(dt*120)),h=dt/steps;
     for(const i of items){
@@ -1561,10 +1677,12 @@ const noteSlips=(()=>{
   function reset(){
     if(frame)cancelAnimationFrame(frame);
     frame=last=0;point=over=null;
+    if(travel){travel=null;drawStop(Number(dark));}
     for(const i of items)if(i.rest)clear(i);
   }
+  expose(dark,false);
   document.addEventListener('pointermove',e=>{
-    if(e.target!==table||e.pointerType==='touch'||e.buttons||!fineHand.matches||stopMotion())return release();
+    if(!window.DOMMatrix||(e.target!==table&&e.target!==iris)||e.pointerType==='touch'||e.buttons||!fineHand.matches||stopMotion())return release();
     point={x:e.clientX,y:e.clientY};wake();
   },{passive:true});
   document.addEventListener('pointerout',e=>{if(!e.relatedTarget)release();},{passive:true});
@@ -1585,7 +1703,8 @@ function dropSheet(){
   if(loose?.open)loose.close(true);
 }
 async function unfold(view='scheme',instant=false,step=''){
-  const route=chapters[current];if(contentsOpen||!route?.stages)return;
+  const route=chapters[current],folio=hasFolio(route);if(contentsOpen||(!route?.stages&&!folio))return;
+  if(folio)view='folio';
   const ticket=++sheetRequest;
   closeNote();closeDirectory();finishTurn();
   if(loose?.open){loose.close(true);}
@@ -1594,14 +1713,14 @@ async function unfold(view='scheme',instant=false,step=''){
     const factory=await Atlas.getInsert();
     if(sheetRequest!==ticket||route!==chapters[current])return;
     if(!loose)loose=factory({$,el,esc,svg,pad,reader,pages,insert,people,chargeId,titleOf,stopMotion,stageNote,priceNote,closeNote,leaflet,address,
-      costs:async()=>tariff||=await Atlas.costs()});
-    await loose.show(route,current,view,instant);
-    if(step&&sheetRequest===ticket){const ix=route.stages.findIndex(s=>s.id===step);if(ix>=0)stageNote(ix);}
+      costs:async()=>tariff||=await Atlas.costs(),archive:{data:()=>labData,routes,testPrint,pricePrint,ratesPrint,linkMeasurements,numWord,finishNotes:noteSlips.finish}});
+    await loose.show(route,current,view,instant,step);
+    if(!folio&&step&&sheetRequest===ticket){const ix=route.stages.findIndex(s=>s.id===step);if(ix>=0)stageNote(ix);}
   }catch(err){
     if(sheetRequest===ticket){dropSheet();offlineNote('data-unfold',err);}
   }finally{if(sheetRequest===ticket)reader.classList.remove('fetching');}
 }
-function warmInsert(e){if(e.target.closest('[data-unfold]')&&!navigator.connection?.saveData)Atlas.getInsert().catch(()=>{});}
+function warmInsert(e){if(e.target.closest('[data-unfold],.folio-source')&&!navigator.connection?.saveData)Atlas.getInsert().catch(()=>{});}
 pages.addEventListener('pointerover',warmInsert,{passive:true});
 pages.addEventListener('focusin',e=>{
   if(penWork&&e.target.matches(':focus-visible')&&e.target.closest('.in-progress'))trace();
@@ -1632,7 +1751,8 @@ function address(){
   document.title=(contentsOpen?'Оглавление · ':(stage?stage.name+' · ':'')+(current?titleAt(current)+' · ':''))+'Связки · NWORK';
 }
 function updateBar(){
-  $('edition').textContent=contentsOpen||current?'Данные на '+data.date:'Сценарии и код';
+  const id=chapters[current]?.id,edition=contentsOpen?data.date:id==='benchmark'?labData.date:id==='limits'?labData.costs.date:data.date;
+  $('edition').textContent=contentsOpen||current?'Данные на '+edition:'Сценарии и код';
   $('volume').textContent=contentsOpen?'Оглавление':current?titleAt(current):numWord(routes.length,'связка','связки','связок')+' NWORK';
   $('open-book').hidden=!!current||contentsOpen;
   $('spoken').textContent=contentsOpen?'Оглавление книги. '+numWord(chapters.length-1,'раздел','раздела','разделов'):current?`${titleAt(current)}, разворот ${current} из ${chapters.length-1}`:'Обложка книги «Связки»';
@@ -1692,7 +1812,7 @@ async function jump(to,options={}){
     if(focusLost)(to||showingList?desk:$('open-book')).focus({preventScroll:true});
   }
   if(showingList){address();return;}
-  if(options.view&&target.stages){unfold(options.view,true,options.stage);return;}
+  if(options.view&&(target.stages?options.view!=='folio':hasFolio(target)&&options.view==='folio')){unfold(options.view,true,options.stage);return;}
   const si=target.stages?.findIndex(s=>s.id===options.stage)??-1;
   if(si>=0)stageNote(si);else if(!options.initial||location.hash)address();
   if(options.initial&&current)document.fonts.ready.then(()=>{if(!moving&&current===to&&!penWork)trace();});
@@ -1702,7 +1822,7 @@ function fromURL(){
   const bits=location.hash.slice(1).split('/');
   if(bits[0]==='book'&&bits[1]==='contents'){jump(current,{contents:true,instant:true,initial:true});return;}
   const idx=bits[0]==='book'?chapters.findIndex(c=>c.id===bits[1]):0;
-  const view=['scheme','expenses'].includes(bits[2])?bits[2]:null;
+  const view=['scheme','expenses','folio'].includes(bits[2])?bits[2]:null;
   jump(Math.max(0,idx),{instant:true,stage:bits[view?3:2],view,initial:true});
 }
 function turn(d){
@@ -1733,7 +1853,11 @@ document.addEventListener('click',e=>{
   if(cancelClick&&e.detail>0&&performance.now()<cancelClick&&$('desk').contains(e.target)){e.preventDefault();e.stopImmediatePropagation();}
 },true);
 document.addEventListener('click',e=>{
-  const btn=e.target.closest('button');if(!btn||btn.disabled)return;
+  const btn=e.target.closest('button');
+  if(!btn&&e.target.closest('#pages .folio-source')&&!window.getSelection()?.toString()){
+    unfold('folio');return;
+  }
+  if(!btn||btn.disabled)return;
   const d=btn.dataset;
   if('home' in d)jump(0);
   else if('open' in d)jump(1);
@@ -1741,7 +1865,7 @@ document.addEventListener('click',e=>{
   else if('leaf' in d)jump(Number(d.leaf));
   else if('turn' in d)turn(Number(d.turn));
   else if('dismiss' in d)btn.closest('dialog')===directory?closeDirectory():closeNote();
-  else if('unfold' in d)unfold();
+  else if('unfold' in d)unfold(d.unfold||'scheme');
   else if('about' in d&&chapters[current].stages)describe(chapters[current]);
   else if('stage' in d)stageNote(Number(d.stage),e.target.closest('.actor[data-person]')?.dataset.person||'');
   else if('entry' in d)openEntry(d.entry,Number(d.index));

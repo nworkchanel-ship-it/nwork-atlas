@@ -7,10 +7,10 @@
 <meta name="description" content="Связки NWORK. Как мы ищем темы, пишем сценарии, собираем выпуски и делаем приложения. Все этапы, роли, тесты и расход моделей.">
 <title>Связки · NWORK</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='9' fill='%23191918'/%3E%3Cpath fill='%23f5f4ef' d='M12 10h8l7 16 4-16h8l-8 28h-7L17 22l-4 16H5z'/%3E%3C/svg%3E">
-<style>html{background:#eeede9}html[data-design=classic]{background:#e9e6dc}#retry{font:16px system-ui;position:fixed;inset:30% 12%;text-align:center}#retry button{font:inherit;padding:9px 16px;background:#191918;color:white;border-radius:24px;border:none;cursor:pointer}</style>
+<style>html{background:#eeede9}html[data-design=classic]{background:#e9e6dc}html[data-design=book][data-theme=dark]{background:#17191b;color:#ede9dd;color-scheme:dark}#retry{font:16px system-ui;position:fixed;inset:30% 12%;text-align:center}#retry button{font:inherit;padding:9px 16px;background:#191918;color:white;border-radius:24px;border:none;cursor:pointer}</style>
 <script>// One document owns one renderer. Navigation frees the other view, including GL contexts.
 window.Atlas = (() => {
-  const files = {"classic":{"css":"atlas-classic.css?v=db24e7d3efbb","js":"atlas-classic.js?v=4488cb3a4b19","fonts":["atlas-media/classic/display-latin.woff2?v=54964684c2ac","atlas-media/classic/display-cyrillic.woff2?v=bc1c595ea09d"]},"book":{"css":"atlas-book.css?v=b161aabd4f5c","js":"atlas-book.js?v=a30358713836","fonts":["atlas-media/book/art/prata.woff2?v=e995ec99898a","atlas-media/book/art/manrope.woff2?v=86a5daae419c"],"cover":"atlas-media/book/art/loop.webp?v=9aa2a639764d"},"insert":{"css":"atlas-insert.css?v=a10b54b137d0","js":"atlas-insert.js?v=dda6e2986161"},"workflows":"atlas-data/workflows.json?v=158e7b33e524","costs":"atlas-data/costs.json?v=5828820e8872","lab":"atlas-data/lab.json?v=20e82f1d5a49"};
+  const files = {"classic":{"css":"atlas-classic.css?v=75ec162a2d02","js":"atlas-classic.js?v=c7d906d6eaf6","fonts":["atlas-media/classic/display-latin.woff2?v=54964684c2ac","atlas-media/classic/display-cyrillic.woff2?v=bc1c595ea09d"]},"book":{"css":"atlas-book.css?v=d54c5c53fb16","js":"atlas-book.js?v=c3d31c36f780","fonts":["atlas-media/book/art/prata.woff2?v=e995ec99898a","atlas-media/book/art/manrope.woff2?v=86a5daae419c"],"cover":"atlas-media/book/art/loop.webp?v=9aa2a639764d"},"insert":{"css":"atlas-insert.css?v=a00183a21789","js":"atlas-insert.js?v=52999dd3b89f"},"workflows":"atlas-data/workflows.json?v=158e7b33e524","costs":"atlas-data/costs.json?v=5828820e8872","lab":"atlas-data/lab.json?v=b1a2882bd689"};
   const here = new URL(location.href), query = here.searchParams, hash = here.hash.slice(1);
   const key = 'nwork:design:v1', byId = id => document.getElementById(id);
   let saved = ''; try { saved = localStorage.getItem(key); } catch {}
@@ -20,6 +20,12 @@ window.Atlas = (() => {
     ['book','classic'].includes(requested) ? requested :
     hash && hash !== 'top' ? 'classic' : saved === 'classic' ? 'classic' : 'book';
   document.documentElement.dataset.design = mode;
+  if(mode==='book'){
+    let dark=false;
+    try{dark=localStorage.getItem('nwork:exposure:v1')==='dark';}catch{}
+    document.documentElement.dataset.theme=dark?'dark':'light';
+    if(dark)document.querySelector('meta[name="theme-color"]').content='#17191b';
+  }
   if (mode === 'classic') {
     document.title = 'Сценарии и код · Атлас NWORK';
     document.querySelector('meta[name="theme-color"]').content = '#e9e6dc';
@@ -122,7 +128,15 @@ window.Atlas = (() => {
       console.error(error); const notice=byId('retry'); notice.hidden=false; document.body.replaceChildren(notice);
     }
   }
-  return {start,lab,costs,getInsert,switchTo,mode};
+  // One display convention across book, tear-out and classic edition.
+  function measure(row){
+    const m=row.measurement, captions={local:'Локально',subscription:'Подписка',mixed:'Разные условия',unavailable:'Нет данных'};
+    const price=m.api?(m.kind==='equivalent'?'≈ '+m.api.replace(/^[~≈]\s*/,''):m.api):captions[m.kind]||'Нет данных';
+    return {place:row.rank===null?'Σ':row.secondRank?row.rank+'/'+row.secondRank:String(row.rank).padStart(2,'0'),time:m.time||'Нет замера',price,
+      reason:({actual:'Списание',equivalent:'Эквивалент API',subscription:'По подписке',local:'Без API',mixed:'Разные условия',unavailable:'Цена не зафиксирована'})[m.kind],
+      basis:m.basis};
+  }
+  return {start,lab,costs,getInsert,switchTo,mode,measure};
 })();</script>
 </head>
 <body id="top">

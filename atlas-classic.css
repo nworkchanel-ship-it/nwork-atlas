@@ -989,3 +989,8 @@ html:not([data-still]) .map-person:is(:hover,:focus-visible){scale:1.14;rotate:-
 #cover-art .proof-film .thumb[data-ink^=coding_]{background-position:center;background-size:cover}
 #benchmark:not([data-developed]) :is(.assay-thumb,.test-photo,.test-thumb),#limits:not([data-developed]) .press-print,.contents:not(.expanded) .lab-index-tile{background-image:none}
 @media print{#chapters .gallery-chapter{--stage-sheet:var(--proof-stage)}}
+/* Leave execution time and price on the closed row as well. */
+.assay-row .assay-who:has(.assay-place){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:5px 10px;min-width:0}
+.assay-place{font:600 .83em/1.35 var(--mono);font-variant-numeric:tabular-nums;color:currentColor;opacity:.78}
+.assay-row .assay-who .assay-sub{grid-column:2;display:block;white-space:normal;font:550 clamp(11px,.86vw,14px)/1.45 var(--mono);letter-spacing:-.025em;overflow-wrap:anywhere}
+.assay-inside p+p{margin-top:.6em}

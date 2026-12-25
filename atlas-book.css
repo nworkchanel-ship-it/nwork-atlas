@@ -613,11 +613,30 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
 }
 @keyframes slip-sum{from{opacity:.45;transform:translateY(3px)}}
 
-/* Match the centred, contained Cycles plates. Don't draw their translucent
-   shadows twice or put a hit target between the desk and the pointer. */
+/* Match the centred, contained Cycles plates. Never double their shadows. */
 .prop .prop-plate{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
-.prop.live-plate{background-size:0 0}
-.prop.live-plate .prop-plate{display:block}
+.reel.live-plate{background-size:0 0}
+.prop:is(.live-plate,.iris-set) .prop-plate{display:block}
+
+/* Keep the teeth, cast shadow and (at rest) the fine engraved scale on the
+   original image. The canvas has no mipmaps on small screens. */
+.optic{isolation:isolate}
+.optic .prop-plate{inset:50% auto auto 0;height:auto;translate:0 -50%;clip-path:circle(17.5% at 39.78% 34.92%)}
+.optic:is(.live-plate,.iris-throw) .prop-plate{clip-path:circle(31.25% at 39.78% 36.7%)}
+
+/* right.webp: the 778 × 806 px silhouette starts at (88,56) on a square
+   1200 px negative. Both the margin and the diameter scale with its width. */
+#iris{position:absolute;left:7.3333%;top:50%;margin-top:-45.3333%;width:64.8333%;aspect-ratio:778/806;
+  pointer-events:auto;border-radius:50%;appearance:none;z-index:1}
+#iris:focus-visible{outline:2px solid var(--ink);outline-offset:5px;box-shadow:0 0 0 3px #f5f3ed}
+#iris-compact{width:44px;height:44px;border-radius:50%}
+#iris-compact svg{width:22px;height:22px;stroke-width:1.7}
+#reader:not(.quiet) #iris-compact:is(:hover,:focus-visible) svg{transform:rotate(24deg)}
+#reader .extra #iris-compact:after{display:none}
+@media(max-width:650px){#reader.shut .dock #iris-compact{position:absolute;left:-5px}}
+@media(max-height:480px) and (min-aspect-ratio:11/10){#iris-compact{width:34px;height:32px}#iris-compact svg{width:19px;height:19px}}
+.iris-shade{position:absolute;inset:0;z-index:19;pointer-events:none;opacity:0;
+  background:radial-gradient(ellipse at 50% 47%,#080b1006 12%,#080b1020 68%,#03050846 102%)}
 
 /* Keep the point on the desk. ink.js reads this very matrix at take-off;
    the writing class immediately gives it sole control of the pen again. */
@@ -626,4 +645,376 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
   content:'';position:absolute;inset:25% 6% 28% 9%;pointer-events:none;
   background:linear-gradient(108deg,transparent 34%,#fff2 46%,#fff9 49%,#fff3 52%,transparent 62%) var(--pen-shine) 50% / 38% 100% no-repeat;
   opacity:var(--pen-gloss);border-radius:12% / 50%
+}
+
+/* The engraved plate, blank paper and title share one action, except the page number. */
+.folio-source{cursor:pointer}.folio-front .reference-date{justify-content:space-between;align-self:stretch;flex-wrap:wrap;row-gap:.25em}
+.tear-hint{display:inline-flex;align-items:center;gap:.55em;font-weight:765;color:var(--print);border-bottom:1px solid var(--hair);padding-bottom:.08em}
+.tear-hint span,.folio-mini{font:600 1.11em/1 var(--sans)}.folio-mini{margin-inline-start:.2em;font-size:.8em}
+@media(prefers-reduced-motion:no-preference){
+ #reader:not(.quiet) .tear-hint span{transition:transform .4s var(--curve)}
+ #reader:not(.quiet) .folio-source:is(:hover,:focus-within) .tear-hint span{transform:translate(.16em,-.16em)}
+ #reader:not(.quiet) .folio-source:is(:hover,:focus-within) .tear-hint{border-color:currentColor}
+}
+/* Head and data use one collation grid. Small prints instead use three captioned figures below the name. */
+.note-body{container-type:inline-size;--rec-muted:var(--folio-muted,#626259);--rec-wash:var(--folio-wash,#292a190b)}
+.measure-guide,.stand-label,.score-key,.ratings .test-result summary{font-variant-numeric:tabular-nums}
+.measure-guide{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25em .75em;justify-content:space-between;padding:1.1em 0 .85em;font-size:.89em;line-height:1.36}
+.measure-guide b{font-weight:770;letter-spacing:-.012em}.measure-guide span{font-size:.94em;color:var(--rec-muted)}
+.ratings{--columns:2.25em minmax(0,1.85fr) minmax(0,1fr) minmax(0,.88fr) minmax(0,.9fr) 1.14em}
+.ratings.paired{--columns:2.5em minmax(0,1.78fr) minmax(0,.8fr) minmax(0,1fr) minmax(0,1.03fr) 1.1em}
+.ratings .score-key,.ratings .test-result summary{display:grid;grid-template-columns:var(--columns);column-gap:1.22cqi;align-items:center;line-height:1.34;text-align:right;letter-spacing:-.012em}
+.ratings .score-key{padding:.62em 0;border-block:1px solid var(--line);border-top-color:currentColor;position:sticky;top:0;z-index:2;background:var(--paper,var(--stock))}
+.ratings .score-key+.test-result{border-top:0}
+.ratings .test-result{scroll-margin-top:3em}
+.folio-print .ratings .score-key{background:var(--leaf-paper)}
+.score-key>span,.stand-label{color:var(--rec-muted);font-weight:780;text-transform:uppercase;letter-spacing:.065em;font-size:clamp(10px,.74em,14px)}
+.stand-label{padding:.98em .7em;background:var(--rec-wash);line-height:1.3;border-block-start:1px solid var(--line)}
+.score-key>span:nth-child(-n+2),.test-result summary strong{text-align:left}
+.ratings .test-result>summary,.ratings .test-result[open]>summary{padding:.84em 0;cursor:pointer;min-height:46px;position:relative;scroll-margin-top:.4em;font-weight:640}
+.ratings .test-result>summary:after{font:400 1.08em/1 var(--mono);text-align:right}
+.ratings .test-result .row-index{display:block;white-space:nowrap;font:500 .88em/1 var(--mono);color:var(--rec-muted);text-align:left;letter-spacing:-.045em}
+.ratings .test-result strong{font-size:1em;font-weight:760;letter-spacing:-.027em;overflow-wrap:break-word;hyphens:manual;text-wrap:pretty}
+.ratings .test-result .score,.ratings .test-result .elapsed,.ratings .test-result .api-rate{margin:0;min-width:0;max-width:none;font-size:.93em;font-weight:600;text-align:right;overflow-wrap:anywhere;text-wrap:pretty}
+.ratings .test-result .score{font-weight:780}.ratings .test-result summary [data-label]:before{display:none}
+.ratings .test-result summary:is(:hover,:focus-visible){text-decoration:none;background:var(--rec-wash)}
+.ratings .test-result summary:hover strong,.ratings .test-result[open] summary strong{text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:1px}
+.ratings .test-result .basis{border-inline-start:2px solid currentColor;padding:.48em 1em;background:var(--rec-wash);line-height:1.48;font-size:.89em;margin:.35em 0 1em}
+.ratings .test-result:last-child{border-bottom:1px solid var(--line)}
+@container(max-width:595px){
+ .ratings .score-key{display:none}.ratings .score-key+.test-result{border-top:1px solid var(--line)}.ratings .test-result>summary,.ratings .test-result[open]>summary{grid-template-columns:2em 1fr 1fr 1fr 1.05em;gap:.69em .55em;padding:.86em 0;align-items:baseline}
+ .ratings .test-result .row-index{grid-area:1/1}.ratings .test-result strong{grid-area:1/2/2/5;font-size:1.03em}.ratings .test-result>summary:after{grid-area:1/5}
+ .ratings .test-result .score{grid-area:2/1/3/3;text-align:left}.ratings .test-result .elapsed{grid-area:2/3;text-align:center}.ratings .test-result .api-rate{grid-area:2/4/3/6}
+ .ratings .test-result summary [data-label]:before{content:attr(data-label);display:block;color:var(--rec-muted);text-transform:uppercase;font:720 10px/1.3 var(--sans);letter-spacing:.052em;margin-bottom:.24em}
+ .tariff-print .table-box table{display:block;min-width:0;width:100%}.tariff-print thead{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+ .tariff-print tbody{display:block}.tariff-print .table-box tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.72em .3em;border-top:1px solid var(--line);padding:1em 0}
+ .tariff-print .table-box table td,.tariff-print .table-box table td:first-child{min-width:0;overflow-wrap:anywhere;padding:0;border:none;font-size:.97em;font-variant-numeric:tabular-nums}
+ .tariff-print .table-box tr td:first-child{grid-column:1/-1;font-size:1.08em;font-weight:760}
+ .tariff-print td+td::before{display:block;content:attr(data-column);color:var(--rec-muted);font-size:.86em;margin-bottom:.24em}
+}
+
+/* Nocturne. The room changes, not the camera or the geometry of the binding.
+   Keep the scope on the root: dialogs (including the returning print) live
+   outside #reader, and the loose leaf stylesheet loads after this one. */
+html[data-theme="dark"][data-design="book"] {
+  color-scheme: dark;
+  --table: #17191b;
+  --folio-paper: #353638;
+  --folio-ink: #f2eadb;
+  --folio-muted: #c9c2b7;
+  --folio-line: rgba(242,234,219,.29);
+  --folio-wash: rgba(255,232,191,.095);
+  --folio-carbon: #1d2024;
+  --foil: #e4c699;
+  --glint: #fff4de;
+  --stock: var(--folio-paper);
+  --ink: var(--folio-ink);
+  --impression: 0 -.018em .012em #090807aa, 0 .016em .012em #fff2d62e;
+  --loose-shadow: inset 0 1px #fff7de40, inset 0 0 0 1px #fff7de15,
+      0 1px 3px #000c, 2px 9px 18px #0006, 12px 28px 69px #0009;
+  background: var(--table);
+  color: var(--ink);
+
+  & ::selection { background: #dec49b; color: #16191d }
+  & :is(button, a, input, summary, [tabindex]):focus-visible { outline-color: var(--foil) }
+
+  /* Diffuse key from the top left, a cooler return on the metal and a
+     long, feathered penumbra at the foot of the desk. The still lifes
+     have their own contact shadows; never paint their silhouettes twice. */
+  #reader {
+    background:
+      radial-gradient(ellipse 32% 46% at 90% 43%, #7e859059, transparent 88%),
+      radial-gradient(ellipse 69% 105% at 24% 28%, #545048 0%, #383736 37%, #242528 71%, transparent),
+      linear-gradient(137deg, #292a2b, var(--table) 77%, #101317);
+  }
+  #reader::before {
+    background:
+      linear-gradient(117deg, #100f118c 2%, #14141647 12%, transparent 19%, #ffebc80a 25%, transparent 37%, transparent 61%, #0a0d143f 74%, transparent 89%),
+      radial-gradient(ellipse 25% 36% at 82% 78%, #d2c1a622, transparent 88%),
+      radial-gradient(ellipse 36% 55% at 8% 60%, #eadac42b, transparent 90%),
+      radial-gradient(ellipse 83% 87% at 45% 40%, transparent 48%, #06080c59);
+  }
+  #reader::after { mix-blend-mode: soft-light; opacity: .15 }
+  #binding-title {
+    color: #ede3d1;
+    text-shadow: -.002em -.004em .003em #13120fc9, .002em .003em .003em #fff5da52,
+        0 .012em .044em #1714083d;
+  }
+  #reader:not(.quiet) #binding-title span:hover { color: var(--glint) }
+  .reel { filter: sepia(.14) brightness(.93) contrast(1.04) }
+  .optic { filter: sepia(.1) brightness(1.1) }
+  #nib { filter: drop-shadow(.4px 1.4px .7px #000c) drop-shadow(1px 5px 3px #0009) drop-shadow(4px 13px 10px #0007) }
+  #nib.writing { filter: drop-shadow(.4px 1px .6px #000c) drop-shadow(1px 5px 3px #0008) drop-shadow(3px 10px 8px #0006) }
+  #nib img { filter: brightness(1.32) sepia(.17) drop-shadow(-.5px -.7px .4px #fff5dc65) }
+
+  /* The title is stamped into the cloth. Grazing light picks up the top
+     board, rolled edges and the narrow groove beside the sewn hinge. */
+  .board {
+    background: linear-gradient(117deg, #43403d, #101216 55%, #201f20);
+    box-shadow: 0 .2cqw .09cqw #0a0a0b, .1cqw .38cqw .34cqw #000d,
+      .3cqw 1cqw 1.4cqw #0008, 1.2cqw 2.4cqw 3.6cqw #0006,
+      inset 0 .07cqw .12cqw #fff5df6b;
+  }
+  .shut .back-right {
+    box-shadow: .11cqw .2cqw .13cqw #090a0c, .31cqw .55cqw .58cqw #000c,
+      .8cqw 1.5cqw 1.7cqw #0009, 2.1cqw 3.6cqw 4.8cqw #0007;
+  }
+  .board::before {
+    background: linear-gradient(90deg, #0b0c0dbb, transparent 7%, #f8dfba27 78%, #1716158c),
+      var(--leaves) center bottom / 40% 11%, #817b72;
+    background-blend-mode: normal, multiply;
+    box-shadow: 0 2px 3px #000d, inset 0 -.15cqw .24cqw #15100c8a;
+  }
+  .board::after {
+    background: linear-gradient(90deg, #000a, #fce5c54a, #0005), var(--leaves) center / 100% 100%, #78736a;
+    background-blend-mode: normal, multiply;
+  }
+  .fore-edge i {
+    background: linear-gradient(90deg, #19171263, transparent 6%, #ecd3ab12 38%, #100f0e9c 50%, transparent 55%, #18171641), #625e57;
+    box-shadow: 0 .09cqw .06cqw #0c0a09ce, 0 .26cqw .52cqw #100e0d80;
+  }
+  .page.jacket, #lift .cover-turn > .jacket {
+    color: var(--ink);
+    background: radial-gradient(ellipse 110% 108% at 8% -5%, #55524d, #343536 40%, #1d2024 75%, #121418),
+      #191b1e;
+    box-shadow: 0 .16cqw .14cqw #000c, .13cqw .29cqw .4cqw #0009,
+      inset 0 0 0 .09cqw #14171a, inset .12cqw .16cqw .2cqw #fff2d582,
+      inset -.09cqw -.11cqw .24cqw #000c, inset -.3cqw 0 .3cqw #ccb89e22;
+  }
+  .jacket::before { opacity: .9 }
+  .jacket::after {
+    background-image:
+      linear-gradient(90deg, #fff6d95e, #fff4d511 1.2%, #0003 3.7%, #0008 5%, #000c 5.4%, #fff3cb42 5.95%, #0001 6.8%, transparent 7.8%, transparent 98%, #f9deb516 99.3%, #0006),
+      linear-gradient(119deg, transparent 26%, #ffedc50a 42%, #ffe2ac18 51%, transparent 63%);
+  }
+  .jacket-imprint, .jacket-top {
+    color: #f0e0c5;
+    text-shadow: 0 -.07cqw .06cqw #000d, 0 .09cqw .07cqw #f3d5aa31, 0 .18cqw .16cqw #0009;
+    border-color: #e6cda585;
+  }
+  .jacket-art { filter: contrast(1.08) brightness(1.2) sepia(.32) }
+  #reader:not(.quiet) #pages > .jacket:is(:hover,:focus-visible) .jacket-art {
+    filter: contrast(1.07) brightness(1.43) sepia(.23);
+  }
+  #pages > .jacket:is(:hover,:focus-visible) .jacket-imprint { color: var(--glint); border-color: var(--foil) }
+
+  /* Two stocks: a mineral-grey recto and the original black chapter paper.
+     The broad light is below the print. A separate, narrow overlay bends
+     ink into the gutter; the two halves do not share a flat centre stripe. */
+  .page.paper {
+    --paper: var(--folio-paper);
+    --print: var(--folio-ink);
+    --sub: var(--folio-muted);
+    --hair: var(--folio-line);
+    --veil: var(--folio-wash);
+    --wire: rgba(247,234,210,.57);
+    background-color: var(--paper);
+    color: var(--print);
+  }
+  .paper.night {
+    --paper: var(--folio-carbon);
+    --print: #efe7d8;
+    --sub: #c3beb7;
+    --hair: rgba(235,227,213,.255);
+    --wire: rgba(243,233,216,.52);
+  }
+  .paper.left:not(.guard-leaf) {
+    background-image: radial-gradient(ellipse 108% 108% at 21% 12%, #ffe1ab16, transparent 71%),
+      linear-gradient(155deg, transparent 45%, #09090d25);
+  }
+  .paper.right:not(.guard-leaf) {
+    background-image: radial-gradient(ellipse 103% 117% at 18% 9%, #ffe7c310, transparent 70%),
+      linear-gradient(134deg, transparent 51%, #0c0d121e);
+  }
+  #pages > .paper { box-shadow: 0 .09cqw .17cqw #000b, inset 0 1px #fff0d32a, inset 0 -1px #0006 }
+  .paper::before, .paper.night::before { mix-blend-mode: soft-light; opacity: .255 }
+  .paper.left::after {
+    background: linear-gradient(90deg, #07070740, #fff9e506 2.2%, transparent 6%, transparent 66%, #110e0e13 82%, #09080a3a 92%, #04040776 97.5%, #020305d1 99.8%);
+    box-shadow: inset 1px 0 #ffeac631, inset -1px 0 #040508a8;
+  }
+  .paper.right::after {
+    background: linear-gradient(90deg, #05060a4d, transparent 4%, transparent 65%, #ffecca07 78%, #fff3da14 88%, #fff5da08 92%, #07070a24 95.5%, #06060963 98.4%, #040508bf);
+    box-shadow: inset 1px 0 #eee1c62e;
+  }
+  @media (max-aspect-ratio:11/10), (max-width:760px) and (min-height:520px) {
+    .paper.right::after {
+      background: linear-gradient(90deg, #0204074d, transparent 4%, transparent 87%, #fff2d60c 92%, #0d0b1024 97.3%, #04060a91);
+    }
+  }
+  .chapter-title, .mini-title, .register-proof strong, .register-mobile, .page-foot .folio-label,
+  #insert-title, #note-title, .slip-heading, #directory-heading, .lg-sum, .lg-money { text-shadow: var(--impression) }
+  .chapter-title, .mini-title { color: #f7edde }
+  .running svg, .register-line[aria-current] .start-page, .guilloche { color: var(--foil) }
+  .guilloche g + g { color: var(--ink); stroke: currentColor }
+
+  /* Blend the whole moving bay. An image blending against an isolated,
+     transformed button would expose its rectangular black matte. Only the
+     three white-backed originals need reverse separation. Clip the paper
+     tone before tinting to leave a true zero outside the engraving. */
+  .plate-bay:has(.plate), .proof-window { mix-blend-mode: screen }
+  .paper .plate { mix-blend-mode: normal }
+  .paper .plate, .register-print:not(.positive) {
+    filter: grayscale(1) invert(1) contrast(1.21) brightness(.91) sepia(.23);
+  }
+  .paper.night.left:is([data-id="topics"],[data-id="news"],[data-id="coding_hard"],[data-id="coding_xl"]) .plate,
+  .register-print.positive { filter: contrast(1.03) brightness(.94) sepia(.21) }
+
+  /* Side light follows the moving sheet without affecting the 3D parents. */
+  #lift .flex-light {
+    background: linear-gradient(99deg,#08070a73 26%,#11121519 36%,transparent 42%,#ffe5b631 53%,#fff6d20d 59%,#08080b66 68%,#06060a1f 76%);
+  }
+  #lift .cover-turn .flex-light { background: linear-gradient(111deg,#0009 24%,#ffecc522 54%,transparent 80%) }
+  #lift .cast-light { --shade: #060709ca, #0d0c0d79 36%, #10101362 69%, #0d0d0e81 81%, transparent }
+  #lift .cast-light.on-desk { --shade: #04040787, #090a0b46 49%, transparent }
+  #lift .fan-leaf > .paper { box-shadow: 0 .11cqw .2cqw #000a, .26cqw .41cqw 1.18cqw #0008 }
+  .fan-glint { background: linear-gradient(99deg,#0606098a,transparent 32%,#ffdfaa36 54%,#fff8df16 68%,#0a090c85) }
+  .fan-shadow { background: linear-gradient(90deg,transparent,#06060884 48%,#06070b86 51%,transparent) }
+
+  /* Selvage, bookmark and index. Keep the ribbon background position free
+     for the existing tug gesture; its travelling satin highlight is layer 1. */
+  #bookmark .ribbon {
+    background-image: linear-gradient(171deg,#090706cf,#231a1294 16%,#ffebb586 23%,#fff5ce0c 36%,#43280d36 59%,transparent 85%),
+      repeating-linear-gradient(56deg,#f9e2ae26 0 .45px,#211a1029 .5px 1.5px),
+      linear-gradient(90deg,#5a4532,#cfb485 9%,#aa895d 28%,#836441 82%,#644d36 91%,#bca075);
+    box-shadow: inset 0 1px 3px #070605b8;
+  }
+  #bookmark .ribbon::after { border-color: #fff0c850 }
+  #bookmark::before { background: #030304d9 }
+  #bookmark:focus-visible { outline-color: var(--foil) }
+  .register-line .leaders { color: #e6d8bf8c }
+  .register-line[aria-current]::before { background: var(--foil) }
+  .register-line:is(:hover,:focus-visible) .leaders::after { background: var(--foil) }
+  .register-line:is(:hover,:focus-visible), .paper .reference-list button:is(:hover,:focus-visible) > span:nth-child(2),
+  .paper .steps button:is(:hover,:focus-visible) strong, .paper .result:is(:hover,:focus-visible) strong,
+  .paper .page-foot button:is(:hover,:focus-visible), .chapter-title button:is(:hover,:focus-visible), .mini-title:is(:hover,:focus-visible) { color: var(--foil) }
+  #reader:not(.quiet) #pages .actor:hover .actor-name { box-shadow: 0 .1em .16em #05040588 }
+
+  /* Table furniture and keyboard marks. */
+  .mast, .dock { color: #eae3d5; text-shadow: 0 1px 2px #0007 }
+  #edition { color: var(--folio-muted) }
+  .mast button:is(:hover,:focus-visible), .extra button:is(:hover,:focus-visible) { color: var(--glint) }
+  #open-book, .inset-switch, .inset-print {
+    color: #211f1b;
+    background: linear-gradient(165deg,#fff4df5c,transparent 61%,#ab8b5f20), #e9dcc5;
+    box-shadow: inset 0 1px 1px #fffceb9c, inset 0 -1px 1px #7b664941, 0 1px 2px #000a, 0 4px 12px #0004;
+    border-color: #f6e5c595;
+    text-shadow: none;
+  }
+  #open-book .folio-label { text-shadow: 0 1px #fffc }
+  #open-book:is(:hover,:focus-visible), .inset-switch:is(:hover,:focus-visible) { background: var(--glint) }
+  #open-book:focus-visible, #insert .inset-switch:focus-visible { outline-color: var(--glint) }
+  #reader:not(.quiet) #open-book::before, #reader:not(.quiet) ~ #insert .inset-switch::before {
+    background: linear-gradient(111deg,transparent 29%,#fff9e134 43%,#fffef897 50%,#fff8de30 54%,transparent 67%);
+  }
+  @media (any-hover:hover) and (any-pointer:fine) and (prefers-reduced-motion:no-preference) {
+    #reader:not(.quiet) .quill-touch[data-touch]:not(.plate),
+    #reader:not(.quiet) ~ dialog .quill-touch[data-touch] { text-shadow: 0 1px .5px #0008, .5px 3px 5px #0006 }
+    #reader:not(.quiet) ~ #directory [aria-current] .quill-touch[data-touch],
+    #reader:not(.quiet) ~ #insert .inset-switch.quill-touch[data-touch],
+    #reader:not(.quiet) #open-book .quill-touch[data-touch] { text-shadow: 0 1px #fff5 }
+  }
+
+  /* Loose stationery, including both sides of the note lifted from a
+     diagram. Paper and ink travel with their clones during the return. */
+  .paper-dialog {
+    --paper: var(--folio-paper);
+    --line: var(--folio-line);
+    --ink: var(--folio-ink);
+    color: var(--ink);
+    background: radial-gradient(ellipse 107% 115% at 11% 2%,#ffe3ac12,transparent 67%),
+      linear-gradient(151deg,transparent 49%,#12131824),var(--paper);
+    box-shadow: var(--loose-shadow);
+  }
+  .paper-dialog.ink-note {
+    --paper: var(--folio-carbon);
+    --ink: #f2e9d7;
+    --line: rgba(242,233,215,.26);
+    box-shadow: var(--loose-shadow);
+  }
+  .paper-dialog::after, .paper-dialog.ink-note::after, .insert-paper::after { opacity: .23; mix-blend-mode: soft-light }
+  .paper-dialog::backdrop, .slip-wash { background: #04050985 }
+  #leaflet.slip-air::backdrop { background: transparent }
+  #directory:not([data-pleat]) { box-shadow: var(--loose-shadow) }
+  #directory::backdrop, .index-wash { background: #05060960 }
+  .index-shadow { box-shadow: var(--loose-shadow) }
+  .index-fold.ridge { background: linear-gradient(#09090b55,#ffe6bb10 50%,#ffedcc2b 97%,#ffedcc26); box-shadow: inset 0 -1px #fff3df45 }
+  .index-fold.valley { background: linear-gradient(#06070a81,#06080a3b 62%,#06070a87); box-shadow: inset 0 1px #06060a73 }
+  .slip-fold::before { background: linear-gradient(174deg,#ffe3ad17,transparent 58%),linear-gradient(#08090a29,transparent 10%,#0b0c0d20 88%,#07070b58); box-shadow: inset 0 -1px #07080a80 }
+  .slip-fold::after { background: linear-gradient(#ffe4b635,#fff2da09 19%,transparent 81%,#0b0b101f); box-shadow: inset 0 1px #ffedca3d }
+  .paper-dialog .cut-lining {
+    background: linear-gradient(164deg,#ffe9c512,transparent 52%),
+      linear-gradient(0deg,transparent 8%,#0004 26%,#ffe1ac21 26.5%,transparent 47%,#0003 73%,#ffefd322 73.5%,transparent 92%),var(--paper);
+  }
+  #directory-list button:is(:hover,:focus-visible):not([aria-current]), .x:is(:hover,:focus-visible) { background: var(--folio-wash) }
+  #directory-list button:focus-visible { outline-offset: -2px }
+  #directory-list button[aria-current] { color: #25221d; background: #e7dac4 }
+  #directory-list button[aria-current]:is(:hover,:focus-visible) { background: var(--glint); outline-color: #866e4e }
+  .toc-no { opacity: .86 }
+  .dialog-mast, .note-body h3, .lg-head, .insert-imprint { color: #e4d4ba }
+  .paper-dialog :is(.assignment small, .row-index, .fact dt, #unit-basis),
+  .sheet-guide, .insert-imprint > span:first-child { color: var(--folio-muted) }
+  .assignment .task { color: #d8d3c9 }
+  .paper-dialog :is(.paper-link, summary, #note-back, .result-ref):is(:hover,:focus-visible),
+  .sheet-facts:is(:hover,:focus-visible), .x:is(:hover,:focus-visible) { color: var(--foil) }
+  .note-body code { background: #11131662; color: #efe2c9 }
+  .note-body, .table-box, #directory-list { scrollbar-color: #c6b69980 transparent }
+  .share meter { background: #eadaba1f; color: var(--foil) }
+  .share meter::-webkit-meter-bar { background: transparent }
+  .share meter::-webkit-meter-optimum-value { background: linear-gradient(90deg,#c3a578,#efdfbe) }
+  .share meter::-moz-meter-bar { background: var(--foil) }
+  .table-box th { color: #e4d3b5 }
+  #leaflet .result-ref { text-decoration-color: #ead5b688 }
+  #leaflet .table-box tbody tr:active { background-color: #ffeacd20 }
+  @media (any-hover:hover) and (any-pointer:fine) {
+    #leaflet .table-box tbody tr:hover, #leaflet .table-box :is(th,td):hover { background-color: #ffeacc11 }
+    #reader:not(.quiet) ~ #leaflet .table-box :is(th,td):hover > span { text-shadow: .5px 3px 5px #0007 }
+  }
+
+  /* Torn leaf and its stub. No filters on canvas prints: the drawing engine
+     owns both separations, including the moving copies of the terminal ink. */
+  #insert { --crease: var(--folio-line); --paper: var(--folio-paper); color: var(--ink) }
+  .insert-dusk { background: radial-gradient(ellipse 73% 85% at 42% 40%, #07080b59, #06070ae0) }
+  .insert-shadow::before { box-shadow: 0 3px 6px #0008, .85vw 2vw 3.9vw #000a }
+  .insert-shadow::after { background: #030406b3 }
+  #pages .paper.stripped {
+    --paper: #27292c;
+    background-image: linear-gradient(115deg,#eee0cd06,#fff0d807 51%,#09080d3d),var(--leaves);
+  }
+  #pages .paper.stripped.night { --paper: #1b1d21 }
+  #pages .paper.stripped::before, #pages .paper.stripped.night::before {
+    background: linear-gradient(90deg,#444344f5 96%,#1a1b1af7),var(--grain) 0 0/131px;
+  }
+  #pages .paper.stripped.night::before { background-image: linear-gradient(90deg,#303237f4 96%,#101317f7),var(--grain) }
+  .insert-paper {
+    background: linear-gradient(117deg,#ffe6be0d,transparent 44%,#0d0c1012 89%,#08090c2b),var(--paper);
+    box-shadow: inset 1px 0 #ffe5be2d, inset -1px 0 #0007, inset 0 -1px #fae2bc2e;
+  }
+  .insert-paper[data-face="expenses"] { background: linear-gradient(128deg,#f7ddae0f,transparent 42%,#090b101e),var(--paper) }
+  #insert[data-flight="flip"] .insert-stand::before { background: #787269 }
+  .flip-light { background: linear-gradient(105deg,#06070b6e,#09090d2e 55%,#fff0d01e) }
+  [data-face="expenses"] > .flip-light { background: linear-gradient(105deg,#ffedc931,#fff5da12 47%,#06070b53) }
+  .on-air .cut-face {
+    box-shadow: 0 calc(1.4px * var(--height)) 1px rgb(4 4 6 / calc(.52 * var(--height))),
+      1px calc(4px * var(--height)) 5px rgb(4 5 7 / calc(.39 * var(--height))),
+      3px calc(11px * var(--height)) 17px -3px rgb(4 4 6 / calc(.43 * var(--height)));
+  }
+  .on-air:not([data-person]) .cut-face { background: rgb(from var(--folio-paper) r g b / var(--height)) }
+  .on-air .cut-face::after {
+    background: radial-gradient(ellipse 58% 185% at var(--light) 0%,#ffefcc29,transparent 94%),linear-gradient(178deg,transparent 70%,#08090c12);
+  }
+  #insert .terminal:focus-visible { outline-color: var(--foil) }
+
+  /* Ledger: preserve the printed double rules, dot leaders and the rate
+     hierarchy even when the compact layout puts labels beneath figures. */
+  .lg-sheet { --lg-line: var(--folio-line); --lg-dim: var(--folio-muted); color: var(--ink) }
+  .lg-dots { background-image: radial-gradient(circle,#ede0cd99 .72px,transparent 1.05px) }
+  .lg-share, .lg-money, .lg-figure { color: #f2e5cc }
+  .sheet-facts { text-decoration-color: #e7d5b789 }
+  #reader:not(.quiet) ~ #insert .lg-row::before { background: linear-gradient(88deg,#ffe0a91c,#ffebcd06) }
+  .unit-cost input { color: var(--ink); background: #0c0d102e; border-color: #f3e4cb80; caret-color: var(--foil) }
+  .unit-cost output > span { border-color: var(--folio-line) }
+  .unit-cost output b { color: var(--foil) }
+  #reader:not(.quiet) ~ #leaflet .unit-cost input:is(:focus,:hover) { border-color: currentColor; box-shadow: 0 3px 8px #07070b55,inset 0 1px 2px #0005 }
+  .unit-cost:has(input[aria-invalid="true"]) output, .insert-warning { color: #ffb499 }
+  #leaflet .unit-cost input[aria-invalid="true"] { color: #ffb499; border-color: currentColor }
 }

@@ -3192,17 +3192,21 @@
         const line=add(sheet,"details","assay-row");line.dataset.family=row.family;
         line.style.setProperty('--rank',Math.min(8,rank));
         const summary=add(line,"summary");
-        const tag=add(summary,"span","assay-who");add(tag,"i","family-glyph").setAttribute("aria-hidden","true");add(tag,"b","",row.name);
+        const m=Atlas.measure(row),tag=add(summary,"span","assay-who");
+        const position=add(tag,"i","assay-place",m.place);
+        position.setAttribute('aria-label',row.rank===null?'Среднее':`Место ${m.place}`);
+        add(tag,"b","",row.name);
         const metric=add(summary,"strong","assay-value",row.value);
         if(["humor","long_script","montage","montage_video","video","images"].includes(test.id)){
           const values=(row.value.match(/\d+(?:[,.]\d+)?/g)||[]).slice(0,test.id==="video"?2:1);
           const ink=add(metric,"span","metric-ink");ink.setAttribute("aria-hidden","true");
           values.forEach((v,n)=>{const tick=add(ink,"i");tick.style.setProperty("--score",Math.max(0,Math.min(1,Number(v.replace(",","."))/10)));tick.dataset.band=n;});
         }
-        const api=row.facts.find(f=>f.label.startsWith("API"));
-        if(api){const sub=add(tag,"small","assay-sub",api.label+" · "+api.value);sub.title=api.label;}
+        const sub=add(tag,"small","assay-sub",[row.group,'Время: '+m.time,'API: '+m.price].filter(Boolean).join(' · '));
+        sub.title=m.reason+'. '+m.basis;
         add(summary,"span","assay-more","+").setAttribute("aria-hidden","true");
         const body=add(line,"div","assay-inside");
+        add(body,"p","",m.reason+'. '+m.basis);
         add(body,"p","",row.note);
         const facts=add(body,"dl","fact-grid");
         for(const pair of row.facts){const fact=add(facts,"div");add(fact,"dt","",pair.label);add(fact,"dd","",pair.value);}
