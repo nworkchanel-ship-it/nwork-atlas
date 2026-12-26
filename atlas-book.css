@@ -18,8 +18,7 @@ button>*,.prop,.boards,#lift,#nib,.access{pointer-events:none}img{-webkit-user-d
 #reader{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html[data-hand=touch] #pages .paper{-webkit-user-select:none;user-select:none}
 #reader :is(input,textarea,select,code,.table-box,[contenteditable=true]){-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
-#desk{position:absolute;inset:0;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
-#binding-title,#bookmark,#iris,#pages :is(.steps,.reference-list,.register-list) button{touch-action:pinch-zoom}
+#desk{position:absolute;inset:0;touch-action:pinch-zoom;user-select:none;-webkit-user-select:none}
 #binding-title{pointer-events:none;position:absolute;top:7.9%;left:50%;font:400 min(22.4vw,32svh)/1 var(--serif);text-align:center;letter-spacing:-.081em;padding-right:.075em;transform:translateX(-50%);color:#10100f;transition:transform .65s var(--curve),opacity .36s ease;white-space:nowrap}
 #reader:not(.shut) #binding-title{transform:translate(-50%,-54%) scale(.91);opacity:0}
 .set{position:absolute;inset:0;pointer-events:none}
@@ -54,7 +53,7 @@ html[data-hand=touch] #pages .paper{-webkit-user-select:none;user-select:none}
 .jacket:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible):after{background-position:0 0,32% 0}
 .jacket-top{display:flex;align-items:center;justify-content:space-between;width:100%;font:600 1.22cqw/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;text-shadow:1px 1px 1px #000;opacity:.92}
 .jacket-top svg{width:2.7cqw;height:2.7cqw}.jacket-top span{display:flex;align-items:center;gap:.54cqw}
-.jacket-art{position:absolute;width:76%;height:auto;top:49%;left:52.1%;transform:translate(-50%,-50%) rotate(9deg);mix-blend-mode:screen;filter:contrast(1.07) brightness(1.24)}
+.jacket-art{position:absolute;width:76%;height:auto;top:49%;left:52.1%;transform:translate(-50%,-50%) rotate(9deg);filter:brightness(1.08)}
 .jacket-imprint{width:100%;border-top:1px solid #dddcd195;padding-top:1.55cqw;display:flex;align-items:baseline;justify-content:space-between;gap:1cqw;font:400 2.63cqw/1.14 var(--serif);letter-spacing:-.05em;color:#e6e4da;text-shadow:0 .12cqw .1cqw #000}
 .jacket-imprint small{font:500 1.26cqw/1 var(--mono);letter-spacing:.04em}
 #nib{position:absolute;top:0;left:0;z-index:9;transform-origin:0 50%;width:clamp(180px,26.1vw,41vh);transform:translate(72vw,84svh) rotate(-37deg);transition:transform .68s var(--curve);filter:drop-shadow(.5px 1.6px .85px #0008) drop-shadow(1px 6px 3px #15130e40) drop-shadow(3px 14px 10px #16171028)}
@@ -418,7 +417,7 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
  #reader:not(.quiet) #open-book:before,#reader:not(.quiet)~#insert .inset-switch:before{content:'';position:absolute;inset:-5% -16%;z-index:-1;background:linear-gradient(111deg,transparent 29%,#ffffff15 43%,#ffffff38 50%,#ffffff15 54%,transparent 67%);transform:translateX(-100%);transition:transform .62s var(--curve);pointer-events:none}
  #reader:not(.quiet) #open-book:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible):before,#reader:not(.quiet)~#insert .inset-switch:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible):before{transform:translateX(100%)}
  #reader:not(.quiet) .jacket-art{transition:transform .87s cubic-bezier(.19,.77,.18,1),filter .6s}
- #reader:not(.quiet) #pages>.jacket:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible) .jacket-art{transform:translate(-50%,-51.35%) rotate(18deg) scale(1.038);filter:contrast(1.08) brightness(1.39)}
+ #reader:not(.quiet) #pages>.jacket:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible) .jacket-art{transform:translate(-50%,-51.35%) rotate(18deg) scale(1.038);filter:brightness(1.22)}
  #reader:not(.quiet) #pages>.jacket:active:where(html:not([data-hand=touch]) *) .jacket-art{transform:translate(-50%,-50%) rotate(14deg) scale(.988);transition-duration:.14s}
  #reader:not(.quiet) .wordmark svg,#reader:not(.quiet) .extra svg,#reader:not(.quiet)~#directory .x svg,#reader:not(.quiet)~#insert .x svg{transition:transform .46s cubic-bezier(.24,.88,.29,1.25)}
  #reader:not(.quiet) .wordmark:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible) svg{transform:translate(-.12em,-.02em) skewX(-8deg) rotate(-8deg) scale(1.08)}
@@ -799,9 +798,9 @@ html[data-theme="dark"][data-design="book"] {
     text-shadow: 0 -.07cqw .06cqw #000d, 0 .09cqw .07cqw #f3d5aa31, 0 .18cqw .16cqw #0009;
     border-color: #e6cda585;
   }
-  .jacket-art { filter: contrast(1.08) brightness(1.2) sepia(.32) }
+  .jacket-art { filter: brightness(1.06) sepia(.32) }
   #reader:not(.quiet) #pages > .jacket:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible) .jacket-art {
-    filter: contrast(1.07) brightness(1.43) sepia(.23);
+    filter: brightness(1.24) sepia(.23);
   }
   #pages > .jacket:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible) .jacket-imprint { color: var(--glint); border-color: var(--foil) }
 

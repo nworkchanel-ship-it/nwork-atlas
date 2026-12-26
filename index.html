@@ -13,7 +13,7 @@
 <style>html{background:#eeede9}html[data-design=classic]{background:#e9e6dc}html[data-design=book][data-theme=dark]{background:#17191b;color:#ede9dd;color-scheme:dark}#retry{font:16px system-ui;position:fixed;inset:30% 12%;text-align:center}#retry button{font:inherit;padding:9px 16px;background:#191918;color:white;border-radius:24px;border:none;cursor:pointer}</style>
 <script>// One document owns one renderer. Navigation frees the other view, including GL contexts.
 window.Atlas = (() => {
-  const files = {"classic":{"css":"atlas-classic.css?v=b294f543dad7","js":"atlas-classic.js?v=c7d906d6eaf6","fonts":["atlas-media/classic/display-latin.woff2?v=54964684c2ac","atlas-media/classic/display-cyrillic.woff2?v=bc1c595ea09d"]},"book":{"css":"atlas-book.css?v=46e2bf910f70","js":"atlas-book.js?v=2ae5bb5a378e","fonts":["atlas-media/book/art/prata.woff2?v=e995ec99898a","atlas-media/book/art/manrope.woff2?v=86a5daae419c"],"cover":"atlas-media/book/art/loop.webp?v=9aa2a639764d"},"insert":{"css":"atlas-insert.css?v=c5ce41e07296","js":"atlas-insert.js?v=92dd82b3e6ae"},"workflows":"atlas-data/workflows.json?v=158e7b33e524","costs":"atlas-data/costs.json?v=5828820e8872","lab":"atlas-data/lab.json?v=b1a2882bd689"};
+  const files = {"classic":{"css":"atlas-classic.css?v=b294f543dad7","js":"atlas-classic.js?v=c7d906d6eaf6","fonts":["atlas-media/classic/display-latin.woff2?v=54964684c2ac","atlas-media/classic/display-cyrillic.woff2?v=bc1c595ea09d"]},"book":{"css":"atlas-book.css?v=93d9b50326be","js":"atlas-book.js?v=f15cc2512e82","fonts":["atlas-media/book/art/prata.woff2?v=e995ec99898a","atlas-media/book/art/manrope.woff2?v=86a5daae419c"],"cover":"atlas-media/book/art/loop.webp?v=7d32095685f4"},"insert":{"css":"atlas-insert.css?v=c5ce41e07296","js":"atlas-insert.js?v=e98b49405131"},"workflows":"atlas-data/workflows.json?v=158e7b33e524","costs":"atlas-data/costs.json?v=5828820e8872","lab":"atlas-data/lab.json?v=b1a2882bd689"};
   const here = new URL(location.href), query = here.searchParams, hash = here.hash.slice(1);
   const key = 'nwork:design:v1', byId = id => document.getElementById(id);
   let saved = ''; try { saved = localStorage.getItem(key); } catch {}
@@ -88,10 +88,12 @@ window.Atlas = (() => {
     const safe=metrics.safeArea||metrics.safeAreaInsets||metrics.safe||{};
     const px=n=>(Number.isFinite(n)?Math.max(0,n):0)+'px';
     const edge=metrics.verticalBarEdge??metrics.barEdge;
-    const open=metrics.hinge==='open'||metrics.hinge==='partial';
+    const hinge=['open','partial','closed'].includes(metrics.hinge)?metrics.hinge:null;
+    const open=hinge?hinge!=='closed':Math.min(innerWidth,innerHeight)>=600;
+    const pose=/^(open|cover)-(portrait|landscape)$/.test(metrics.pose)?metrics.pose:
+      `${open?'open':'cover'}-${innerWidth>innerHeight?'landscape':'portrait'}`;
     const attrs={device:'duo',barEdge:['left','right'].includes(edge)?edge:'none',
-      pose:metrics.pose||`${open?'open':'cover'}-${innerWidth>innerHeight?'landscape':'portrait'}`,
-      hinge:metrics.hinge||(metrics.pose?.startsWith('open')?'open':'closed')};
+      pose,hinge:hinge||(pose.startsWith('open')?'open':'closed')};
     const sizes={'native-bar-width':metrics.barWidth,'native-protected-top':metrics.protectedTop,'hinge-buffer':metrics.hingeBuffer};
     for(const side of ['top','right','bottom','left'])sizes['native-safe-'+side]=safe[side];
     let changed=false;

@@ -873,9 +873,39 @@ void main(){
   color+=(grain(floor(uv*vec2(1200.,945.)))-.5)*.037;
   frag=vec4(color*alpha,alpha);
 }`;
-function createPress(){
-  const surface=el('canvas','paper-flight');surface.setAttribute('aria-hidden','true');
-  const gl=surface.getContext('webgl2',{alpha:true,antialias:true,depth:true,preserveDrawingBuffer:false,powerPreference:'low-power',premultipliedAlpha:true});
+// WebKit counts even deliberately lost WebGL contexts against its limit
+// until GC. Release the GPU on close, but reuse the same detached canvas
+// on the next tear. Never ask for restoration during the loss event itself.
+let parkedPress=null;
+function parkSurface(surface,gl){
+  if(gl.isContextLost())return;
+  const ext=gl.getExtension('WEBGL_lose_context');
+  if(!ext)return;
+  const slot=parkedPress={surface,gl,ext,ready:false};
+  surface.addEventListener('webglcontextlost',event=>{
+    event.preventDefault();slot.ready=true;
+  },{once:true});
+  ext.loseContext();
+}
+async function createPress(){
+  const slot=parkedPress;
+  if(slot){
+    if(!slot.ready)return null; // An immediate second action can use flatPress.
+    slot.ready=false;
+    const awake=await new Promise(resolve=>{
+      let expired=false;
+      const timer=setTimeout(()=>{expired=true;resolve(false);},90);
+      slot.surface.addEventListener('webglcontextrestored',()=>{
+        clearTimeout(timer);
+        if(expired)parkSurface(slot.surface,slot.gl);else resolve(true);
+      },{once:true});
+      slot.ext.restoreContext();
+    });
+    if(!awake)return null;
+    parkedPress=null;
+  }
+  const surface=slot?.surface||el('canvas','paper-flight');surface.setAttribute('aria-hidden','true');
+  const gl=slot?.gl||surface.getContext('webgl2',{alpha:true,antialias:true,depth:true,preserveDrawingBuffer:false,powerPreference:'low-power',premultipliedAlpha:true});
   if(!gl)return null;
   // A lost surface cannot accept a 2D context. Let the current flight
   // continue on a new Canvas at the same phase, never wait for restoration.
@@ -886,7 +916,7 @@ function createPress(){
     if(disposed)return;
     disposed=true;surface.removeEventListener('webglcontextlost',onLoss);
     surface.remove();surface.width=surface.height=1;
-    if(!gl.isContextLost())gl.getExtension('WEBGL_lose_context')?.loseContext();
+    parkSurface(surface,gl);
   }
   try{
     const mesh=paperMesh(surface,gl);
@@ -1156,7 +1186,7 @@ function bindInsert(){
   const sheet=$('insert-paper'),body=$('insert-body'),foot=$('insert-foot');
   const shade=insert.querySelector('.insert-shadow');
   const dusk=insert.querySelector('.insert-dusk'),exit=$('insert-close');
-  let route,index,source,ledger,receipt,active='scheme',generation=0,press=null,flight=null,resizeFrame=0;
+  let route,index,source,ledger,receipt,active='scheme',generation=0,press=null,flight=null;
   const smooth=v=>{v=Math.min(1,Math.max(0,v));return v*v*(3-2*v);};
   const motion=()=>!stopMotion()&&!document.hidden;
   let folio=null;
@@ -1195,7 +1225,6 @@ function bindInsert(){
   function clearBusy(){delete insert.dataset.loading;insert.removeAttribute('aria-busy');}
   function reset(){
     pickup.reset();releasePress();
-    if(resizeFrame)cancelAnimationFrame(resizeFrame);resizeFrame=0;
     source?.classList.remove('stripped');source=null;
     folio?.destroy();folio=null;
     insert.close();clearBusy();delete insert.dataset.flight;delete insert.dataset.view;
@@ -1212,12 +1241,7 @@ function bindInsert(){
     releasePress();press=flatPress();if(press)press.flat=true;
     return press;
   }
-  function readyPress(){
-    if(press?.lost)return canvasPress();
-    if(!press){try{press=createPress();}catch{/* Context or shader unavailable. */}}
-    return press||canvasPress();
-  }
-  function animate(kind,front,back,origin,end,duration,onFinish=()=>{}){
+  async function animate(kind,front,back,origin,end,duration,onFinish=()=>{}){
     const reverse=kind==='return';
     if(!motion()||!front||!back){onFinish();return;}
     let frame=0,start=0,done=false;
@@ -1226,14 +1250,21 @@ function bindInsert(){
       cleanMotion();onFinish();
     }
     try{
-      if(!readyPress()){onFinish();return;}
+      flight={end:settle};insert.dataset.flight=kind;
+      if(!press){
+        let next;
+        try{next=await createPress();}catch{/* Context or shader unavailable. */}
+        // Escape, reflow or a new route may have retired this flight.
+        if(done){next?.dispose();return;}
+        press=next;
+      }
+      if((!press||press.lost)&&!canvasPress())return settle();
       try{press.prepare(front,back,origin,end);}
       catch(error){
         if(press.flat||!canvasPress())throw error;
         press.prepare(front,back,origin,end);
       }
-      insert.dataset.flight=kind;insert.dataset.renderer=press.flat?'canvas':'webgl';
-      flight={end:settle};
+      insert.dataset.renderer=press.flat?'canvas':'webgl';
       const x0=origin.left+origin.width/2-end.left-end.width/2;
       const y0=origin.top+origin.height/2-end.top-end.height/2;
       function draw(t){
@@ -1375,9 +1406,11 @@ function bindInsert(){
     // A software keyboard is not a new sheet. In particular, do not
     // reprint a focused calculator or move its caret while the IME is up.
     if(document.activeElement?.id==='unit-count')return;
-    if(!insert.open)return;pickup.settle();finish();
-    if(resizeFrame||!insert.open)return;
-    resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;if(insert.open){holdSource();refresh();folio?.resize();}});
+    if(!insert.open)return;
+    // atlas:viewport is already coalesced into a frame. Update the physical
+    // stub before exposing an idle sheet, never one paint after data-flight.
+    pickup.settle();holdSource();finish();
+    if(insert.open){refresh();folio?.resize();}
   }
   insert.addEventListener('cancel',e=>{e.preventDefault();close();});
   insert.addEventListener('click',e=>{

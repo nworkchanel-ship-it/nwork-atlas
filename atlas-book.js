@@ -33,7 +33,7 @@ const stopMotion=()=>reduce.matches||quiet;
 function jacket(){
   return el('button','page right jacket',`
     <span class="jacket-top"><span>${svg('mark')}NWORK</span><span>Атлас</span></span>
-    <img class="jacket-art" alt="" src="atlas-media/book/art/loop.webp?v=9aa2a639764d" width="690" height="690" draggable="false" fetchpriority="high">
+    <img class="jacket-art" alt="" src="atlas-media/book/art/loop.webp?v=7d32095685f4" width="690" height="690" draggable="false" fetchpriority="high">
     <span class="jacket-imprint">Сценарии и код<small>${esc(year)}</small></span>`);
 }
 function head(a,b){return `<div class="running"><span>${a}</span><span>${b}</span></div>`;}
@@ -927,9 +927,12 @@ function createGestures(){
       if(prop)return {prop};
       if(target.closest('#iris'))return {contact:printContact};
     }
+    // An edge gesture belongs to the system for its full lifetime. Do not
+    // start painting a row halfway through an OS back gesture either.
+    if(x<20||x>innerWidth-20)return {native:true};
     const button=target.closest('button');
     const swipe=desk.contains(target)&&!contentsOpen&&(!button||button.matches(printed))&&
-      x>=20&&x<=innerWidth-20&&!reader.classList.contains('fetching');
+      !reader.classList.contains('fetching');
     return {contact:printContact,swipe};
   }
   function feedback(e){
@@ -1279,7 +1282,6 @@ function wetPrint(item,event){
   well.style.setProperty('--wet-x',(50+dx*reach).toFixed(1)+'%');
   well.style.setProperty('--wet-y',(50+dy*reach).toFixed(1)+'%');
 }
-
 
 // A pleated paper index. The actual rows move along the hinges: the hit
 // areas, keyboard navigation and reading order never depend on a screenshot.
@@ -1954,7 +1956,8 @@ const deskProps=(()=>{
   // capping Retina phones at two pixels per displayed pixel.
   function fitPlate(i){
     const c=i.ctx,layer=c.canvas,dpr=Math.min(devicePixelRatio||1,2);
-    const scale=devicePixelRatio>2?Math.min(1,dpr*projection(i).scale):1;
+    const compact=root.dataset.device==='duo'||devicePixelRatio>2;
+    const scale=compact?Math.min(1,dpr*projection(i).scale):1;
     const w=Math.floor(i.w*scale),h=Math.floor(i.h*scale);
     if(!w||!h||layer.width===w&&layer.height===h)return;
     layer.width=w;layer.height=h;c.scale(w/i.w,h/i.h);c.drawImage(i.photo,0,0);
@@ -2048,7 +2051,6 @@ const deskProps=(()=>{
     const visibility=new IntersectionObserver(entries=>{full=entries.at(-1).intersectionRatio>=.995;dockIris();},{threshold:.995});
     visibility.observe(iris);
     lens.node.addEventListener('transitionend',dockIris);
-    for(const name of ['resize','atlas:viewport'])window.addEventListener(name,dockIris);
   }else dockIris();
   function clear(i){
     i.rest=i.springs=null;
@@ -2142,7 +2144,8 @@ const deskProps=(()=>{
   document.addEventListener('pointerout',e=>{if(!e.relatedTarget&&e.pointerType!=='touch'&&!grip)release();},{passive:true});
   for(const event of ['pointercancel','pointerdown'])document.addEventListener(event,e=>{if(e.pointerType!=='touch'&&!grip)release();},{passive:true});
   for(const event of ['resize','blur','pagehide'])window.addEventListener(event,reset);
-  window.addEventListener('resize',()=>{
+  window.addEventListener('atlas:viewport',()=>{
+    dockIris();
     for(const item of items)if(item.ctx)fitPlate(item);
     if(lens.ctx)restLens();
   });
