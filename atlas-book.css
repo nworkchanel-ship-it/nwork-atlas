@@ -29,12 +29,12 @@ html[data-hand=touch] #pages .paper{-webkit-user-select:none;user-select:none}
 /* The teeth sit inside transparent margins. Shift the open-book pose only. */
 #reader:not(.shut) .optic{transform:translate(49%,calc(-27% + var(--optic-drop,clamp(12px,1.65svh,22px)))) rotate(6deg) scale(var(--optic-zoom,1))}
 #stand{position:absolute;top:49.25%;left:50%;width:var(--size);aspect-ratio:1.53;transform:translate(-50%,-50%);perspective:max(2200px,200vw);perspective-origin:center;pointer-events:none}
-#binding{position:absolute;inset:0;transform:var(--open);transform-style:preserve-3d;transition:transform .79s var(--curve);container-type:inline-size}
+#binding{position:absolute;inset:0;transform:var(--open);transition:transform .79s var(--curve);container-type:inline-size}
 .shut #binding{transform:var(--closed)}
-#pages,#lift,.boards{position:absolute;inset:0;transform-style:preserve-3d}
+#pages,#lift,.boards{position:absolute;inset:0}
 #pages{pointer-events:none}
 #pages>.page{pointer-events:auto}
-#lift{z-index:5}
+#lift{z-index:5;perspective:max(2200px,200vw);perspective-origin:center}
 .board{position:absolute;top:-.45%;width:50.6%;height:102.55%;background:linear-gradient(106deg,#292927,#121311 79%);box-shadow:0 .22cqw .09cqw #171714, .08cqw .37cqw .32cqw #100e096e,.36cqw .92cqw 1.12cqw #14130945,1.25cqw 2.6cqw 3.6cqw #1c1a1238}
 .back-left{right:49.95%;border-radius:.7cqw .24cqw .18cqw .85cqw}.back-right{left:49.95%;border-radius:.24cqw .68cqw .85cqw .12cqw}
 .board:before{content:'';position:absolute;top:.97%;width:99%;height:98%;background:linear-gradient(90deg,#21201888,#0000 8%,#fff1 78%,#12120728 97%,#13130973),var(--leaves) center bottom / 40% 11%;box-shadow:0 2px 3px #000b,inset 0 -.15cqw .24cqw #0003}
@@ -236,9 +236,11 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
   .stage-copy strong,[data-count="7"] .stage-copy strong{font-size:2.08cqw}.actors{font-size:1.68cqw;line-height:1.18}.running,.page-foot{font-size:1.41cqw}.reference-list button{font-size:1.9cqw}.reference-list.canon button{font-size:1.7cqw}
 }
 
-/* Only the travelling sheet is cut. The pages on the desk are never masked. */
-#reader.turning #lift{transform:scaleZ(.68)}
-#lift .fold{will-change:auto}
+/* Only the travelling sheet is cut. The pages on the desk are never masked.
+   Keep #lift's perspective flat relative to .boards/#pages so WebKit never
+   Z-fights the page-edge texture in front of the turning or underlying sheet. */
+#reader.turning #lift{z-index:9}
+#lift .fold{transform:scaleZ(.68);will-change:auto}
 #lift .facet{position:absolute;inset:0;overflow:hidden;transform-origin:0 var(--apex);will-change:transform}
 #lift .backward .facet{transform-origin:100% var(--apex)}
 #lift .facet>.paper{left:0;width:100%;overflow:hidden;box-shadow:none;display:flex!important}
