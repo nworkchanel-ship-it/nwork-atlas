@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#eeede9">
 <meta name="description" content="Связки NWORK. Как мы ищем темы, пишем сценарии, собираем выпуски и делаем приложения. Все этапы, роли, тесты и расход моделей.">
 <title>Связки · NWORK</title>
@@ -10,7 +13,7 @@
 <style>html{background:#eeede9}html[data-design=classic]{background:#e9e6dc}html[data-design=book][data-theme=dark]{background:#17191b;color:#ede9dd;color-scheme:dark}#retry{font:16px system-ui;position:fixed;inset:30% 12%;text-align:center}#retry button{font:inherit;padding:9px 16px;background:#191918;color:white;border-radius:24px;border:none;cursor:pointer}</style>
 <script>// One document owns one renderer. Navigation frees the other view, including GL contexts.
 window.Atlas = (() => {
-  const files = {"classic":{"css":"atlas-classic.css?v=75ec162a2d02","js":"atlas-classic.js?v=c7d906d6eaf6","fonts":["atlas-media/classic/display-latin.woff2?v=54964684c2ac","atlas-media/classic/display-cyrillic.woff2?v=bc1c595ea09d"]},"book":{"css":"atlas-book.css?v=483b027d02eb","js":"atlas-book.js?v=c3d31c36f780","fonts":["atlas-media/book/art/prata.woff2?v=e995ec99898a","atlas-media/book/art/manrope.woff2?v=86a5daae419c"],"cover":"atlas-media/book/art/loop.webp?v=9aa2a639764d"},"insert":{"css":"atlas-insert.css?v=a00183a21789","js":"atlas-insert.js?v=52999dd3b89f"},"workflows":"atlas-data/workflows.json?v=158e7b33e524","costs":"atlas-data/costs.json?v=5828820e8872","lab":"atlas-data/lab.json?v=b1a2882bd689"};
+  const files = {"classic":{"css":"atlas-classic.css?v=b294f543dad7","js":"atlas-classic.js?v=c7d906d6eaf6","fonts":["atlas-media/classic/display-latin.woff2?v=54964684c2ac","atlas-media/classic/display-cyrillic.woff2?v=bc1c595ea09d"]},"book":{"css":"atlas-book.css?v=46e2bf910f70","js":"atlas-book.js?v=2ae5bb5a378e","fonts":["atlas-media/book/art/prata.woff2?v=e995ec99898a","atlas-media/book/art/manrope.woff2?v=86a5daae419c"],"cover":"atlas-media/book/art/loop.webp?v=9aa2a639764d"},"insert":{"css":"atlas-insert.css?v=c5ce41e07296","js":"atlas-insert.js?v=92dd82b3e6ae"},"workflows":"atlas-data/workflows.json?v=158e7b33e524","costs":"atlas-data/costs.json?v=5828820e8872","lab":"atlas-data/lab.json?v=b1a2882bd689"};
   const here = new URL(location.href), query = here.searchParams, hash = here.hash.slice(1);
   const key = 'nwork:design:v1', byId = id => document.getElementById(id);
   let saved = ''; try { saved = localStorage.getItem(key); } catch {}
@@ -19,20 +22,104 @@ window.Atlas = (() => {
     hash.startsWith('book/') || hash === 'book' ? 'book' :
     ['book','classic'].includes(requested) ? requested :
     hash && hash !== 'top' ? 'classic' : saved === 'classic' ? 'classic' : 'book';
-  document.documentElement.dataset.design = mode;
+  const root=document.documentElement;
+  root.dataset.design=mode;
+  // A browser has no native partner. Even a detached WK message handler
+  // must never be able to interrupt navigation or a paper transaction.
+  function post(channel,body){
+    try{window.webkit?.messageHandlers?.[channel]?.postMessage(body);}catch{}
+  }
+  let serial=Date.now(),book,loaded=false,geometry=0,lastRoute='',idle;
+  const sent=new Set(),contacts=new Set();
+  const revision=here.pathname.match(/\/r\/([a-f0-9]{16,64})\//i)?.[1]||'';
+  function haptic(event,kind='impact',intensity=.5,transaction=++serial){
+    if(sent.has(transaction)||!['pageCommit','coverCommit','bookmark','iris','insert'].includes(event))return;
+    if(!['impact','selection'].includes(kind)||!Number.isFinite(intensity))return;
+    sent.add(transaction);if(sent.size>64)sent.delete(sent.values().next().value);
+    post('haptics',{v:1,kind,event,intensity:Math.min(1,Math.max(0,intensity)),transaction});
+  }
+  function notifyTheme(design,scheme,color){
+    document.querySelector('meta[name="theme-color"]').content=color;
+    post('theme',{v:1,design,scheme,color});
+  }
+  function captureState(){
+    return {search:location.search,hash:book?.hash()??location.hash,design:mode,
+      scheme:root.dataset.theme||'light',quiet:book?.quiet()??root.hasAttribute('data-still')};
+  }
+  function notifyState(event,extra={}){
+    const state=captureState(),route=state.search+state.hash;
+    if(event==='route'&&(!loaded||route===lastRoute))return;
+    if(event==='route'||event==='ready')lastRoute=route;
+    post('state',{revision,...extra,...state,v:1,event});
+  }
+  function canRefresh(){
+    return loaded&&!contacts.size&&!geometry&&!book?.busy()&&
+      !document.activeElement?.matches('input,textarea,select,[contenteditable]:not([contenteditable=false])');
+  }
+  function status(){
+    if(!loaded)return;
+    const next=canRefresh();
+    if(idle!==next){idle=next;notifyState(next?'idle':'busy');}
+  }
+  function contact(e){
+    if(e.type==='lostpointercapture'&&e.target!==byId('desk')&&byId('desk')?.hasPointerCapture(e.pointerId))return;
+    if(e.type==='pointerdown')contacts.add(e.pointerId);
+    else if(e.pointerId!=null)contacts.delete(e.pointerId);
+    else if(e.type!=='focusin'&&e.type!=='focusout')contacts.clear();
+    queueMicrotask(status);
+  }
+  for(const name of ['pointerdown','pointerup','pointercancel','lostpointercapture','focusin','focusout'])
+    window.addEventListener(name,contact,{capture:true,passive:true});
+  for(const name of ['blur','pagehide'])window.addEventListener(name,contact);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)contacts.clear();status();});
+
+  // A native layout pass and WebKit's own resize often arrive together.
+  // Commit all insets first and measure once, with the real viewport scale.
+  function layout(){
+    if(geometry)return;
+    geometry=requestAnimationFrame(()=>{
+      geometry=0;
+      window.dispatchEvent(new Event('atlas:viewport'));
+      status();
+    });
+  }
+  function applyViewport(metrics={}){
+    if(!metrics||typeof metrics!=='object')return;
+    const safe=metrics.safeArea||metrics.safeAreaInsets||metrics.safe||{};
+    const px=n=>(Number.isFinite(n)?Math.max(0,n):0)+'px';
+    const edge=metrics.verticalBarEdge??metrics.barEdge;
+    const open=metrics.hinge==='open'||metrics.hinge==='partial';
+    const attrs={device:'duo',barEdge:['left','right'].includes(edge)?edge:'none',
+      pose:metrics.pose||`${open?'open':'cover'}-${innerWidth>innerHeight?'landscape':'portrait'}`,
+      hinge:metrics.hinge||(metrics.pose?.startsWith('open')?'open':'closed')};
+    const sizes={'native-bar-width':metrics.barWidth,'native-protected-top':metrics.protectedTop,'hinge-buffer':metrics.hingeBuffer};
+    for(const side of ['top','right','bottom','left'])sizes['native-safe-'+side]=safe[side];
+    let changed=false;
+    for(const [key,value] of Object.entries(attrs))if(root.dataset[key]!==value){root.dataset[key]=value;changed=true;}
+    for(const [key,value] of Object.entries(sizes))if(root.style.getPropertyValue('--'+key)!==px(value)){
+      root.style.setProperty('--'+key,px(value));changed=true;
+    }
+    if(changed){book?.interrupt();layout();}
+  }
+  window.addEventListener('resize',layout,{passive:true});
   if(mode==='book'){
     let dark=false;
     try{dark=localStorage.getItem('nwork:exposure:v1')==='dark';}catch{}
-    document.documentElement.dataset.theme=dark?'dark':'light';
-    if(dark)document.querySelector('meta[name="theme-color"]').content='#17191b';
+    root.dataset.theme=dark?'dark':'light';
+    const expose=()=>notifyTheme(mode,root.dataset.theme,root.dataset.theme==='dark'?'#17191b':'#eeede9');
+    expose();window.addEventListener('atlas:exposure',expose);
+  }else{
+    document.title='Сценарии и код · Атлас NWORK';
+    notifyTheme(mode,'light','#e9e6dc');
+    const route=()=>notifyState('route');
+    for(const name of ['hashchange','popstate'])window.addEventListener(name,route);
+    document.addEventListener('click',e=>{if(e.target.closest('a[href^="#"]'))queueMicrotask(route);});
   }
-  if (mode === 'classic') {
-    document.title = 'Сценарии и код · Атлас NWORK';
-    document.querySelector('meta[name="theme-color"]').content = '#e9e6dc';
-  }
+  /* web-only */
   function fetchJSON(url) {
     return fetch(url).then(r => { if (!r.ok) throw new Error(`${r.status}: ${url}`); return r.json(); });
   }
+  /* end-web-only */
   function link(rel,href,as) {
     const el=document.createElement('link');el.rel=rel;el.href=href;
     if(as)el.as=as;
@@ -124,7 +211,18 @@ window.Atlas = (() => {
       const script=document.createElement('script');
       if(files){script.src=files[mode].js; await append(script);}
       else {script.text=byId(mode+'-js').textContent;document.body.append(script);}
+      if(mode==='book'){
+        if(!book)throw new Error('Не запущена книга');
+        await book.ready;
+        const observer=new MutationObserver(status);
+        for(const id of ['reader','nib','insert','directory','leaflet'])observer.observe(byId(id),{
+          attributes:true,attributeFilter:['class','data-flight','aria-busy','data-pleat','open']});
+      }else if(document.readyState==='loading'){
+        await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
+      }
+      loaded=true;notifyState('ready');status();
     } catch (error) {
+      notifyState('failed');
       console.error(error); const notice=byId('retry'); notice.hidden=false; document.body.replaceChildren(notice);
     }
   }
@@ -136,7 +234,8 @@ window.Atlas = (() => {
       reason:({actual:'Списание',equivalent:'Эквивалент API',subscription:'По подписке',local:'Без API',mixed:'Разные условия',unavailable:'Цена не зафиксирована'})[m.kind],
       basis:m.basis};
   }
-  return {start,lab,costs,getInsert,switchTo,mode,measure};
+  return {start,lab,costs,getInsert,switchTo,mode,measure,haptic,notifyTheme,notifyState,
+    applyViewport,captureState,canRefresh,bindReader:api=>{book=api;}};
 })();</script>
 </head>
 <body id="top">

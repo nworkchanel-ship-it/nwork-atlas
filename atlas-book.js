@@ -334,6 +334,25 @@ function uncoverInk(){
 function parkPen(){
   nib.classList.remove('writing');nib.style.removeProperty('transform');
 }
+// A preview owns the clock, not the print. Keep the closure over the
+// actual score and its cursor, including a partially inked glyph.
+function suspendInk(){
+  const run=penWork;
+  if(!run)return null;
+  cancelAnimationFrame(run.frame);run.air?.pause();
+  run.paused=true;
+  return {run,at:performance.now()};
+}
+function resumeInk(snapshot){
+  if(!snapshot||snapshot.run!==penWork||!penWork.paused)return;
+  const {run,at}=snapshot,delay=performance.now()-at;
+  run.paused=false;run.started+=delay;
+  if(run.air)run.air.play();
+  else{run.time+=delay;run.frame=requestAnimationFrame(run.advance);}
+}
+function discardSuspendedInk(snapshot){
+  if(snapshot&&snapshot.run===penWork)stopInk(true);
+}
 function stopInk(departing=false){
   const run=penWork;
   if(run){
@@ -349,15 +368,15 @@ function stopInk(departing=false){
     if(run||pages.querySelector('.unprinted,.in-progress'))uncoverInk();
   }
 }
-function flyPen(origin,duration,single,right){
+function flyPen(origin,duration,single,right,landing){
   const run=penWork={frame:0,air:null,started:performance.now()};
   nibHalf=nib.offsetHeight*.5;
-  const deskBox=$('stand').getBoundingClientRect();
+  const deskBox=landing||$('stand').getBoundingClientRect();
   // Measure in the plane of the book, not the tilted face in #lift.
   const head=right.querySelector('.running>span');
-  const x=deskBox.left+deskBox.width*(single?.25:.5)+head.offsetLeft-3;
+  const x=deskBox.left+deskBox.width*(single?.25:.5)+head.offsetLeft*(landing?.sx||1)-3;
   const line=single&&head.querySelector('.mini-title')||head;
-  const y=deskBox.top+head.offsetTop+parseFloat(getComputedStyle(line).lineHeight)*.67;
+  const y=deskBox.top+(head.offsetTop+parseFloat(getComputedStyle(line).lineHeight)*.67)*(landing?.sy||1);
   const m=new DOMMatrix(origin),sx=m.e,sy=m.f+nibHalf;
   const dx=x-sx,height=Math.max(22,Math.min(114,innerHeight*.117));
   const approach=Math.min(90,Math.abs(dx)*.21+14);
@@ -494,13 +513,13 @@ function writePage(right){
       cursor+=i?travel:42;mark.contact=cursor;
       cursor+=mark.weight;mark.end=cursor;previous=mark.pose(1);
     }
-    const time=performance.now();
+    const time=run.time=performance.now();
     // Include the actual flight time. Avoid racing the pen after a delayed frame.
     const pace=cursor/Math.max(1980,(sheetSize.matches?2930:3040)-(time-run.started));
     nib.style.transform=penOrigin();run.air.cancel();run.air=null;
     function tick(now){
-      if(penWork!==run)return;
-      const at=Math.max(0,now-time)*pace;
+      if(penWork!==run||run.paused)return;
+      const at=Math.max(0,now-run.time)*pace;
       while(index<score.length&&score[index].end<=at){score[index++].finish();}
       if(index===score.length){stopInk();return;}
       const part=score[index];let p,pressure=0;
@@ -516,21 +535,21 @@ function writePage(right){
         const touch=t-.055*Math.sin(2*Math.PI*t);
         part.paint(touch);p=part.pose(touch);
       }
-      const angle=-16-31*clampInk((p.y-80)/Math.max(170,innerHeight*.35))+2.25*Math.sin((now-time)*.009)+p.tilt;
+      const angle=-16-31*clampInk((p.y-80)/Math.max(170,innerHeight*.35))+2.25*Math.sin((now-run.time)*.009)+p.tilt;
       nib.style.transform=penPose(p.x,p.y,angle,.959+pressure*.041);
       run.frame=requestAnimationFrame(advance);
     }
     function advance(now){
       try{tick(now);}catch(err){if(penWork===run)trace();console.warn('Перо:',err.message);}
     }
-    tick(time);
+    run.advance=advance;tick(time);
   }catch(err){trace();console.warn('Перо:',err.message);}
 }
 
 // One path in the coordinates of the actual step buttons. The compositor
 // bends only paper: the pen and the ink score live in ink.js.
 const binding=$('binding');
-let moving=null, resizeFrame=0;
+let moving=null;
 function pathThrough(map){
   const thread=map.querySelector('.thread');
   const w=map.clientWidth,h=map.clientHeight;
@@ -577,6 +596,7 @@ function seat(pair){
   }
 }
 function finishTurn(departing=false){
+  gestures.interrupt();
   if(moving)moving(false,departing);
   stopInk(departing);
 }
@@ -672,39 +692,162 @@ function hardCover(front,reverse,back,single,play){
     transform:`rotateY(${(back?1:-1)*(single?103:180)*v}deg)`}));
   return {leaf,clock:play(leaf,frames)};
 }
-function flip(pair,before,after,animate){
-  releaseTouch(true);
-  const previous={left:pages.querySelector(':scope>.left'),right:pages.querySelector(':scope>.right')};
-  const single=sheetSize.matches, back=after<before, closing=after===0;
-  const plate=pair.left?.querySelector('img.plate');
-  if(plate)plate.decoding='sync';
-  if(!animate||stopMotion()||!previous.right||!Element.prototype.animate||document.hidden||before===after){
-    reader.classList.toggle('shut',closing);seat(pair);trace();return;
+// One set of keyframes for both the automatic turn and the finger. In the
+// latter case the browser interpolates the matrices, but never runs a clock.
+class TurnTransaction {
+  constructor(pair,before,after,controlled){
+    this.next=pair;this.before=before;this.after=after;this.controlled=controlled;
+    this.single=sheetSize.matches;this.back=after<before;this.hard=!before||!after;
+    this.duration=this.hard?830:this.single?560:760;
+    this.effects=[];this.progress=0;this.frame=0;this.focus=document.activeElement;
+    this.drawRight=!!after&&!pair.right.classList.contains('register');
   }
-  const opening=before===0,hard=opening||closing,left=back&&!single;
-  const duration=hard?830:single?560:760;
-  const departure=penOrigin();
-  const drawRight=!closing&&!pair.right.classList.contains('register');
-  if(drawRight)pair.right.classList.add('unprinted');
+  animate(node,frames){
+    const effect=node.animate(frames,{duration:this.duration,fill:'both',easing:'linear',
+      direction:!this.controlled&&this.single&&this.back?'reverse':'normal'});
+    this.effects.push(effect);
+    if(this.controlled){effect.pause();effect.currentTime=0;}
+    return effect;
+  }
+  play(node,frames){
+    if(this.controlled&&this.single&&this.back){
+      // WebKit applies a reversed step at the wrong side of the edge.
+      // Swap the printed faces explicitly, then run every effect forwards.
+      if(frames[0].easing==='steps(1,end)'){
+        return revealAt(node,1-frames[1].offset,(n,k)=>this.animate(n,k),frames[1].opacity);
+      }
+      frames=frames.slice().reverse().map(k=>k.offset==null?k:{...k,offset:1-k.offset});
+    }
+    return this.animate(node,frames);
+  }
+  seek(value){
+    this.progress=clampInk(value);
+    const time=this.progress*this.duration;
+    for(const a of this.effects)a.currentTime=time;
+  }
+  follow(value){
+    this.wanted=value;
+    if(!this.frame)this.frame=requestAnimationFrame(()=>{this.frame=0;this.seek(this.wanted);});
+  }
+  hold(){cancelAnimationFrame(this.frame);this.frame=0;return this.progress;}
+  settle(commit,velocity,distance,done){
+    const from=this.hold(),start=performance.now(),left=1-from;
+    const ms=Math.min(430,Math.max(130,this.duration*left/(1+Math.max(0,velocity))));
+    const slope=Math.max(0,Math.min(3*left,velocity*ms/distance));
+    if(commit){
+      if(this.drawRight){
+        const pose=penOrigin();
+        if(this.restingPen){
+          this.restingPen.cancel();this.effects=this.effects.filter(a=>a!==this.restingPen);
+        }
+        flyPen(pose,ms,this.single,this.next.right,this.landing);
+      }else parkPen();
+    }
+    const drive=now=>{
+      const elapsed=Math.max(0,now-start);
+      if(commit){
+        // Monotone Hermite release: inherit the finger's slope and land flat.
+        const t=Math.min(1,elapsed/ms);
+        this.seek(from+left*easeInk(t)+slope*t*(1-t)**2);
+        if(t===1)return done();
+      }else{
+        const t=elapsed/85,initial=Math.min(0,velocity)*85/distance;
+        this.seek(Math.exp(-1.43*t)*(from*Math.cos(t)+(1.43*from+initial)*Math.sin(t)));
+        if(this.progress<.0005||elapsed>=430)return done();
+      }
+      this.frame=requestAnimationFrame(drive);
+    };
+    this.frame=requestAnimationFrame(drive);
+  }
+}
+
+// Measure both layouts once. Keep the stand at its source dimensions so
+// container units and glyphs don't reflow on every pointermove (FLIP).
+function coverScene(tx){
+  const stand=$('stand'),parts=[binding,$('binding-title'),...reader.querySelectorAll('.set .prop'),nib];
+  const pose=node=>{
+    const {transform,opacity}=getComputedStyle(node);
+    return {transform,opacity,x:node.offsetLeft,y:node.offsetTop};
+  };
+  const a=stand.getBoundingClientRect(),from=parts.map(pose);
+  reader.classList.toggle('shut',!tx.after);
+  const b=stand.getBoundingClientRect(),to=parts.map(pose);
+  reader.classList.toggle('shut',!tx.before);
+  const sx=b.width/a.width,sy=b.height/a.height,dx=b.left-a.left+(b.width-a.width)/2,dy=b.top-a.top+(b.height-a.height)/2;
+  tx.landing={left:b.left,top:b.top,width:b.width,sx,sy};
+  tx.animate(stand,[{transform:'translate(-50%,-50%)'},
+    {transform:`translate(-50%,-50%) translate(${dx}px,${dy}px) scale(${sx},${sy})`}]);
+  for(const [i,node] of parts.entries()){
+    const first=from[i],last=to[i];
+    const matrix=new DOMMatrix(last.transform==='none'?undefined:last.transform);
+    matrix.m41+=(last.x-first.x);matrix.m42+=(last.y-first.y);
+    if(node===binding){matrix.m41/=sx;matrix.m42/=sy;}
+    const effect=tx.animate(node,[{transform:first.transform,opacity:first.opacity},{transform:matrix.toString(),opacity:last.opacity}]);
+    if(node===nib)tx.restingPen=effect;
+  }
+}
+function disposeTurn(tx){
+  tx.hold();
+  for(const a of tx.effects){a.onfinish=a.oncancel=null;a.cancel();}
+  tx.effects.length=0;
+  if(!tx.controlled)return;
+  reader.classList.toggle('shut',!(tx.committed?tx.after:tx.before));
+  reader.classList.remove('opening','closing','turning');
+  lift.replaceChildren();pages.inert=false;
+  // Flush the endpoint before re-enabling CSS transitions on the stand.
+  if(tx.hard)void binding.offsetWidth;
+  reader.classList.remove('scrubbing');
+}
+function rollbackTurn(tx){
+  disposeTurn(tx);
+  if(pages.contains(tx.focus)&&!document.querySelector('dialog[open]'))tx.focus.focus({preventScroll:true});
+}
+function landTurn(tx){
+  if(tx.drawRight)penWork?.air?.finish();
+  disposeTurn(tx);seat(tx.next);
+  if(tx.drawRight)writePage(tx.next.right);else trace();
+}
+function createTurn(pair,before,after,controlled=false){
+  const tx=new TurnTransaction(pair,before,after,controlled);
+  try{mountTurn(tx);return tx;}
+  catch(error){disposeTurn(tx);throw error;}
+}
+function mountTurn(tx){
+  releaseTouch(true);
+  const {next:pair,before,after,single,back,hard,controlled}=tx;
+  const closing=after===0,opening=before===0,left=back&&!single;
+  const previous={left:pages.querySelector(':scope>.left'),right:pages.querySelector(':scope>.right')};
+  if(tx.drawRight)pair.right.classList.add('unprinted');
   reader.classList.add('turning');
   if(opening)reader.classList.add('opening');
+  if(controlled){
+    // Originals stay attached with their event listeners and partial ink.
+    // Only expendable prints may be cut into the moving facets.
+    reader.classList.add('scrubbing');
+    if(closing)reader.classList.add('closing');
+    previous.left=previous.left?.cloneNode(true);previous.right=previous.right.cloneNode(true);
+    if(hard)coverScene(tx);
+  }
   let front,reverse,under;
   if(single){
     front=back?pair.right:previous.right;under=[back?previous.right:pair.right];
     // In one-page mode only the stock, never a desktop frontispiece, can
     // peek around the edge of the rolled sheet.
     if(!hard)reverse=el('div','page paper '+(front.classList.contains('night')?'night':'day'));
+    else if(controlled)reverse=el('div','page paper night reverse-face');
   }else if(back){
     front=previous.left;reverse=pair.right;under=[pair.left,previous.right];
   }else{
     front=previous.right;reverse=pair.left;under=[previous.left,pair.right];
   }
-  pages.inert=true;pages.replaceChildren(...under.filter(Boolean));
-  reader.classList.toggle('shut',closing);
-  const timing={duration,easing:'linear',fill:'both',direction:single&&back?'reverse':'normal'};
-  const effects=[];
-  function play(node,frames){const effect=node.animate(frames,timing);effects.push(effect);return effect;}
+  pages.inert=true;
+  const stock=controlled?el('div','turn-stock'):pages;
+  stock.replaceChildren(...under.filter(Boolean));
+  if(!controlled)reader.classList.toggle('shut',closing);
+  const play=(node,frames)=>tx.play(node,frames);
   const {leaf,clock}=(hard?hardCover:curlLeaf)(front,reverse,left,single,play);
+  tx.clock=clock;
+  if(single&&hard&&controlled)revealAt(reverse,.72,play);
   if(single&&!hard){
     play(leaf,[{opacity:1},{opacity:1,offset:.84},{opacity:0}]);
   }
@@ -716,15 +859,24 @@ function flip(pair,before,after,animate){
       [pose(0,1,0,0),pose(.25,1.14,.62,4),pose(.41,.99,.77,7),pose(.55,.55,.62,6),pose(.72,.25,.31,2),pose(1,.03,0,0)]);
     return cast;
   };
-  lift.replaceChildren(shadow(left,false));
+  lift.replaceChildren();
+  if(controlled)lift.append(stock);
+  lift.append(shadow(left,false));
   if(!single)lift.append(shadow(!left,true));
   lift.append(leaf);
+}
+function flip(pair,before,after,animate){
+  if(!animate||stopMotion()||!pages.firstElementChild||!Element.prototype.animate||document.hidden||before===after){
+    releaseTouch(true);reader.classList.toggle('shut',after===0);seat(pair);trace();return;
+  }
+  const departure=penOrigin(),plate=pair.left?.querySelector('img.plate');
+  const tx=createTurn(pair,before,after),{duration,single,drawRight,clock,effects}=tx;
   if(drawRight)flyPen(departure,duration,single,pair.right);
   else parkPen(); // Keep the last stroke on the departing page under the board.
   let finished=false;
   moving=(write,departing=false)=>{
-    if(finished)return;finished=true;moving=null;clock.onfinish=null;clock.oncancel=null;
-    for(const a of effects)a.cancel();seat(pair);
+    if(finished)return;finished=true;moving=null;
+    disposeTurn(tx);seat(pair);
     if(write&&drawRight)writePage(pair.right);
     else if(!departing)trace();
   };
@@ -733,7 +885,7 @@ function flip(pair,before,after,animate){
   // A cold print under a backward flip can be exposed on the very first
   // frame. Hold the closed edge until it is drawable. A second flick owns
   // its own animations and must never restart this one.
-  if(!single&&!closing&&((plate&&!plate.complete)||document.fonts.status==='loading')){
+  if(!single&&after&&((plate&&!plate.complete)||document.fonts.status==='loading')){
     const flights=penWork?.air?[...effects,penWork.air]:effects;
     for(const animation of flights)animation.pause();
     Promise.allSettled([plate?.decode(),document.fonts.ready]).then(()=>{
@@ -742,16 +894,199 @@ function flip(pair,before,after,animate){
     });
   }
 }
-function remeasure(){
-  if(resizeFrame)return;
-  resizeFrame=requestAnimationFrame(()=>{
-    resizeFrame=0;finishTurn();trace();
-  });
-}
-window.addEventListener('resize',remeasure,{passive:true});
-sheetSize.addEventListener('change',remeasure);
+window.addEventListener('atlas:viewport',()=>{finishTurn();trace();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)finishTurn();});
 window.addEventListener('pagehide',()=>finishTurn());
+
+// One owner per finger. Neither an implicit pointer capture nor a compatibility
+// click should turn a drag on a printed button into a second action.
+function createGestures(){
+  const root=document.documentElement;
+  const native='.folio-panel,.folio-rail,.table-box,input,textarea,select,summary,code,a,[contenteditable=true]';
+  const fixed='#iris-compact,.mast,.dock,[data-unfold],[data-about],[data-turn],.folio-source';
+  const printed='#pages>.jacket[data-open],#pages .steps button,#pages .reference-list button';
+  const modal=()=>directory.open||leaflet.open||insert.open||!!document.querySelector('dialog[open]');
+  let phase='IDLE',hand=null,job=null,terminals,clickMark;
+
+  function choose(target,x,y){
+    const dialog=target.closest('dialog[open]');
+    if(!dialog&&modal())return {native:true};
+    if(target.closest(native))return {native:true};
+    if(dialog){
+      if(dialog===insert&&!leaflet.open&&target.closest('.terminal,.terminals'))return {contact:terminals};
+      return {contact:printContact};
+    }
+    if(target.closest('#bookmark'))return {contact:registerContact,lock:bookmark};
+    if(target.closest('.register-line'))return {contact:registerContact};
+    if(target.closest('#binding-title'))return {contact:printContact,lock:nameplate};
+    if(target.closest(fixed))return {contact:printContact};
+    // The prop canvases themselves are transparent to hit testing. Do not
+    // catch the invisible portion of a reel lying underneath the paper.
+    if(target===desk||target.closest('#iris,.prop,#nib')){
+      const prop=deskProps.hitTest(x,y);
+      if(prop)return {prop};
+      if(target.closest('#iris'))return {contact:printContact};
+    }
+    const button=target.closest('button');
+    const swipe=desk.contains(target)&&!contentsOpen&&(!button||button.matches(printed))&&
+      x>=20&&x<=innerWidth-20&&!reader.classList.contains('fetching');
+    return {contact:printContact,swipe};
+  }
+  function feedback(e){
+    if(hand.prop)deskProps.contactMove(e.clientX,e.clientY);
+    else hand.contact?.move(hand.lock||document.elementFromPoint(e.clientX,e.clientY),e);
+  }
+  function release(immediate=false){
+    if(hand.prop){delete hand.prop.dataset.contact;deskProps.contactEnd();}
+    hand.contact?.end(immediate);
+    if(hand.drag)clickMark={until:performance.now()+340,id:hand.id,target:hand.target,x:hand.samples.at(-1).x,y:hand.lastY};
+    hand=null;
+  }
+  function finish(){
+    const pending=job;job=null;phase='IDLE';
+    if(!pending)return;
+    pending.cancelled=true;
+    if(pending.tx?.committed)landTurn(pending.tx);
+    else{
+      if(pending.tx)rollbackTurn(pending.tx);
+      resumeInk(pending.saved);
+    }
+  }
+  function interrupt(){
+    if(hand)release(true);
+    if(job||phase!=='IDLE')finish();
+  }
+  function settle(commit,speed){
+    const {tx,span,saved}=job;
+    if(!tx){
+      // A cold plate can finish decoding after pointerup. Never confirm a
+      // destination for which we don't have a printable pair yet.
+      if(commit)job.released={speed};else finish();
+      return;
+    }
+    phase=commit?'SETTLING_COMMIT':'SETTLING_CANCEL';
+    tx.hold();tx.seek(job.progress);
+    if(commit){
+      tx.committed=true;discardSuspendedInk(saved);commitDestination(job);
+    }
+    tx.settle(commit,speed,span,finish);
+  }
+  function begin(dir){
+    printContact.end(true);deskProps.interrupt();
+    hand.drag=true;hand.contact=null;hand.dir=dir;
+    try{desk.setPointerCapture(hand.id);}catch{} // Can already be up or synthetic.
+    if(moving)moving(false);
+    const to=resolveDestination(dir),right=pages.querySelector(':scope>.right');
+    if(stopMotion()||!Element.prototype.animate||!right||to===current){phase='PROP';return;}
+    cancelPageRequest();
+    const pending=job={to,preview:true,dir,focus:document.activeElement,saved:suspendInk(),
+      span:Math.max(1,.88*right.getBoundingClientRect().width),progress:0};
+    phase='PREPARING';
+    const failed=error=>{
+      if(job!==pending)return;
+      const confirmed=!!pending.released;
+      interrupt();
+      if(confirmed)offlineNote(`data-jump="${to}"`,error);
+    };
+    prepareDestination(pending,next=>{
+      if(job!==pending)return;
+      if(modal()||document.hidden)return interrupt();
+      try{pending.tx=createTurn(next,current,to,true);}catch(error){failed(error);return;}
+      phase='SCRUB';pending.tx.follow(pending.progress);
+      if(pending.released)settle(true,pending.released.speed);
+    },failed);
+  }
+  function down(e){
+    clickMark=null;
+    if(e.pointerType!=='touch'){
+      if(!hand)delete root.dataset.hand;
+      return;
+    }
+    root.dataset.hand='touch';
+    if(!e.isPrimary||hand){interrupt();return;}
+    if(job&&phase!=='SETTLING_CANCEL')finish();
+    const {clientX:x,clientY:y,target,pointerId:id,timeStamp:t}=e;
+    const owner=choose(target,x,y);
+    if(job&&!owner.swipe)finish();
+    hand={...owner,target,id,x,y,lastY:y,samples:[{x,t}]};
+    if(job){
+      // Catch the returning leaf at its *painted* position, not the last
+      // requested point. Its original pages and ink remain suspended.
+      hand.base=job.progress=job.tx.hold();hand.dir=job.dir;hand.drag=true;
+      hand.contact=null;phase='SCRUB';return;
+    }
+    phase=owner.native?'NATIVE':owner.swipe?'PENDING':'PROP';
+    if(owner.prop){owner.prop.dataset.contact='';deskProps.contactStart(x,y);}
+    else if(!owner.native)feedback(e);
+  }
+  function move(e){
+    if(e.pointerType!=='touch'){
+      if(!hand&&root.dataset.hand==='touch')delete root.dataset.hand;
+      return;
+    }
+    if(!hand||hand.id!==e.pointerId||phase==='NATIVE')return;
+    if(hand.swipe&&modal())return interrupt();
+    const x=e.clientX,dx=x-hand.x,dy=e.clientY-hand.y,ax=Math.abs(dx),ay=Math.abs(dy);
+    const {samples}=hand,t=e.timeStamp;
+    while(samples.length&&t-samples[0].t>95)samples.shift();
+    samples.push({x,t});hand.lastY=e.clientY;
+    if(ax>=10||ay>=10)hand.drag=true;
+    if(phase==='PENDING'){
+      if(ax>=10&&ax>=ay*1.38)begin(dx<0?1:-1);
+      else if((ay>=10&&ay>=ax*1.15)||Math.max(ax,ay)>18)phase='PROP';
+    }
+    if(job){
+      job.progress=clampInk((hand.base??(-8/job.span))-job.dir*dx/job.span);
+      job.tx?.follow(job.progress);
+    }else if(hand)feedback(e);
+  }
+  function velocity(samples,dir){
+    // Only the final uninterrupted stroke counts. A fast throw back must
+    // cancel even if the corner spent most of the gesture beyond halfway.
+    const end=samples.at(-1);let first=end,sign=0;
+    for(let i=samples.length-2;i>=0;i--){
+      const p=samples[i],s=Math.sign(p.x-first.x);
+      if(sign&&s&&s!==sign)break;
+      if(s)sign=s;first=p;
+    }
+    return end.t>first.t?dir*(first.x-end.x)/(end.t-first.t):0;
+  }
+  function up(e){
+    if(!hand||hand.id!==e.pointerId)return;
+    if(phase==='PENDING'||hand.dir)move(e);
+    if(!hand)return;
+    const {dir,x,samples}=hand;release();
+    if(!dir){phase='IDLE';return;}
+    const travel=dir*(x-e.clientX),speed=velocity(samples,dir);
+    const flick=speed>=.55&&travel>=24;
+    if(job)settle(speed>-.55&&(job.progress>=.38||flick),speed);
+    else{
+      phase='IDLE';
+      if(!modal()&&speed>-.55&&(flick||travel>=Math.max(36,Math.min(84,innerWidth*.085))))turn(dir);
+    }
+  }
+  function cancel(e){
+    if(!hand||hand.id!==e.pointerId)return;
+    if(e.type==='lostpointercapture'&&e.target!==desk&&desk.hasPointerCapture(e.pointerId))return;
+    release(true);finish();
+  }
+  const capture={capture:true,passive:true};
+  for(const [name,fn] of Object.entries({pointerdown:down,pointermove:move,pointerup:up,pointercancel:cancel,lostpointercapture:cancel}))
+    window.addEventListener(name,fn,capture);
+  window.addEventListener('click',e=>{
+    if(!clickMark||!e.detail||performance.now()>clickMark.until)return;
+    const {id,target,x,y}=clickMark;
+    if(e.pointerId!==id&&e.target!==desk&&!target.contains(e.target)&&!e.target.contains(target)&&Math.hypot(e.clientX-x,e.clientY-y)>24)return;
+    clickMark=null;e.preventDefault();e.stopImmediatePropagation();
+  },true);
+  for(const name of ['resize','blur','pagehide'])window.addEventListener(name,interrupt);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt();});
+  // Includes direct showModal() calls, not just the reader's launch buttons.
+  new MutationObserver(changes=>{
+    if((job||hand)&&changes.some(c=>c.target.matches('dialog[open]')&&!c.target.contains(hand?.target||null)))interrupt();
+  }).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
+  return {interrupt,bindTerminals:api=>{terminals=api;},get busy(){return phase!=='IDLE';},get turning(){return !!job;}};
+}
 
 // One stable hit box, one moving line of type. All motion settles in CSS;
 // pointer events only schedule work when the pointer actually moved.
@@ -767,14 +1102,44 @@ const touchSelector=[
   '#insert .lg-mode','#insert .lg-limits > span','#insert .lg-label'
 ].join(',');
 let touchItem=null,touchFrame=0,handX=0,handY=0;
+const settlingType=new Map();
+let contactHost=null,contactActor=null;
+function restorePrint(node,attribute,value){
+  // Flush lazy CSSOM serialization first; removing a dirty style directly
+  // can leave style="" behind on the next innerHTML read.
+  if(node.getAttribute(attribute)===value)return;
+  if(value===null)node.removeAttribute(attribute);else node.setAttribute(attribute,value);
+}
+function settleType(element){
+  const item=settlingType.get(element);if(!item)return;
+  clearTimeout(item.timer);settlingType.delete(element);
+  if(element.getAttribute('class')===item.liveClass)restorePrint(element,'class',item.originalClass);
+  else element.classList.remove('quill-touch');
+}
 function releaseTouch(immediate=false){
   if(touchFrame)cancelAnimationFrame(touchFrame);touchFrame=0;
-  if(!touchItem)return;
-  const {element}=touchItem;touchItem=null;
-  if(immediate||!element.style.getPropertyValue('--quill-x'))element.classList.remove('quill-touch');
-  element.style.removeProperty('--quill-x');element.style.removeProperty('--quill-y');
-  element.style.removeProperty('--quill-r');element.style.removeProperty('--quill-s');
-  delete element.dataset.touch;
+  if(contactHost)delete contactHost.dataset.contact;
+  if(contactActor)delete contactActor.dataset.contact;
+  contactHost=contactActor=null;
+  if(setFrame||typeBox)clearType();
+  if(touchItem){
+    const item=touchItem,{element,well,host}=item;touchItem=null;
+    if(well){
+      restorePrint(well,'style',item.wellStyle);
+      if(!host.matches(':focus-visible'))host.querySelector('.mini-feed')?.remove();
+    }
+    const lifted=element.style.getPropertyValue('--quill-x');
+    restorePrint(element,'style',item.originalStyle);delete element.dataset.touch;
+    settlingType.set(element,item);
+    if(immediate||!lifted||!element.isConnected)settleType(element);
+    else item.timer=setTimeout(()=>settleType(element),500);
+  }
+  // Several lines may still be returning. No transient class, keyboard
+  // lead or re-serialized inline style may reach a cloned curl face.
+  if(immediate){
+    for(const element of settlingType.keys())settleType(element);
+    for(const lead of pages.querySelectorAll('.mini-feed'))lead.remove();
+  }
 }
 function moveType(){
   touchFrame=0;if(!touchItem)return;
@@ -791,38 +1156,57 @@ function moveType(){
   element.style.setProperty('--quill-r',rot.toFixed(3)+'deg');
   element.style.setProperty('--quill-s',plate?'1.024':row?'1.012':title?'1.015':link?'1.022':'1.005');
 }
-function touchPrint(event){
-  if(event.pointerType==='touch'||event.buttons||!fineHand.matches||stopMotion()||document.hidden){releaseTouch();return;}
-  const host=event.target.closest?.(touchSelector);
-  if(!host||host.closest('#lift,.unprinted,[data-flight],.stripped')||host.closest('[data-ink]')||host.querySelector('[data-ink]')){releaseTouch();return;}
+function movePrint(target,event,finger=false){
+  if(stopMotion()||document.hidden||!target||target.closest('input,textarea,select,code,.table-box,[contenteditable=true]'))return releaseTouch();
+  const host=target.closest(touchSelector)||(finger&&target.closest('#binding-title,#pages>.jacket,.folio-source'));
+  if(!host||host.closest('#lift,.unprinted,[data-flight],.stripped,[data-ink]')||host.querySelector('[data-ink]')||host.matches('.register-line'))return releaseTouch();
+  if(finger&&host!==contactHost){
+    releaseTouch();contactHost=host;host.dataset.contact='';
+  }
+  if(host===nameplate)return setType(event);
+  if(host.matches('.proof-window,.jacket,.folio-source'))return;
   if(touchItem?.host!==host){
-    releaseTouch();
+    if(touchItem)releaseTouch();
     const box=host.getBoundingClientRect();if(!box.width||!box.height)return;
     const plate=host.matches('.plate-bay'),row=host.matches('.steps button,.reference-list button,#directory-list button');
-    if(host.matches('.register-line,.proof-window'))return; // The leaders and facing plate have their own motion.
     const title=host.matches('h2,.chapter-title button,.mini-title');
     const element=plate?host.firstElementChild:row?host.querySelector('.stage-copy,span:nth-child(2)'):host.querySelector(':scope>.folio-label')||host;
     if(!element)return;
     const type=plate?'plate':row?'row':title?'title':host.matches('button,summary')?'link':'text';
-    touchItem={host,element,box,type};
+    settleType(element);
+    touchItem={host,element,box,type,originalClass:element.getAttribute('class'),originalStyle:element.getAttribute('style')};
+    if(row&&!moving&&host.closest('#pages'))wetPrint(touchItem,event);
     element.classList.add('quill-touch');
+    touchItem.liveClass=element.getAttribute('class');
     element.dataset.touch=type;
+  }
+  if(finger){
+    const actor=target.closest('.actor');
+    if(actor!==contactActor){
+      if(contactActor)delete contactActor.dataset.contact;
+      contactActor=actor;if(actor)actor.dataset.contact='';
+    }
   }
   handX=event.clientX;handY=event.clientY;
   if(!touchFrame)touchFrame=requestAnimationFrame(moveType);
+}
+const printContact={move:(element,e)=>movePrint(element,e,true),end:releaseTouch};
+function touchPrint(event){
+  if(event.pointerType==='touch'||contactHost)return;
+  if(event.buttons||!fineHand.matches)return releaseTouch();
+  if(!nameplate.contains(event.target))movePrint(event.target,event);
 }
 for(const name of ['pointerover','pointermove'])document.addEventListener(name,touchPrint,{passive:true});
 // Remove transition metadata only after the line has physically settled.
 function forgetType(e){
   const it=e.target;
-  if(e.propertyName==='translate'&&it.classList.contains('quill-touch')&&!it.hasAttribute('data-touch')){
-    it.classList.remove('quill-touch');
-  }
+  if(e.propertyName!=='translate'||!settlingType.has(it))return;
+  if(e.type==='transitioncancel'&&it.getAnimations().some(a=>a.transitionProperty==='translate'))return;
+  settleType(it);
 }
-document.addEventListener('transitionend',forgetType);
-document.addEventListener('pointerout',e=>{if(touchItem&&(!(e.relatedTarget instanceof Node)||!touchItem.host.contains(e.relatedTarget)))releaseTouch();},{passive:true});
-document.addEventListener('pointercancel',()=>releaseTouch(),{passive:true});
-document.addEventListener('pointerdown',()=>releaseTouch(),{capture:true,passive:true});
+for(const name of ['transitionend','transitioncancel'])document.addEventListener(name,forgetType);
+document.addEventListener('pointerout',e=>{if(e.pointerType!=='touch'&&!contactHost&&touchItem&&(!(e.relatedTarget instanceof Node)||!touchItem.host.contains(e.relatedTarget)))releaseTouch();},{passive:true});
+for(const name of ['pointerdown','pointercancel'])document.addEventListener(name,e=>{if(e.pointerType!=='touch'&&!contactHost)releaseTouch();},{capture:true,passive:true});
 for(const event of ['blur','pagehide','resize'])window.addEventListener(event,()=>releaseTouch(true));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseTouch(true);});
 
@@ -831,16 +1215,18 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseTouc
 const nameplate=$('binding-title');
 const titleLetters=Array.from(nameplate.textContent,char=>el('span','',esc(char)));
 nameplate.setAttribute('aria-label',nameplate.textContent);nameplate.replaceChildren(...titleLetters);
-let setFrame=0,pressX=0,pressY=0;
+let setFrame=0,pressX=0,pressY=0,typeBox=null;
 function clearType(){
-  if(setFrame)cancelAnimationFrame(setFrame);setFrame=0;
-  for(const c of titleLetters)c.removeAttribute('style');
+  if(setFrame)cancelAnimationFrame(setFrame);setFrame=0;typeBox=null;
+  for(const c of titleLetters)restorePrint(c,'style',null);
 }
 function pressType(){
   setFrame=0;
   if(stopMotion()||!reader.classList.contains('shut')||moving)return;
-  const r=nameplate.getBoundingClientRect(),x=pressX-r.left,y=(pressY-r.top)/r.height;
-  const centres=titleLetters.map(c=>c.offsetLeft+c.offsetWidth/2);
+  typeBox||={r:nameplate.getBoundingClientRect(),centres:titleLetters.map(c=>{
+    const r=c.getBoundingClientRect();return r.left+r.width/2;
+  })};
+  const {r,centres}=typeBox,x=pressX,y=Math.max(0,Math.min(1,(pressY-r.top)/r.height));
   for(const [i,centre] of centres.entries()){
     const d=(centre-x)/r.height,k=Math.exp(-5.75*d*d);
     const lift=k*(.028+.035*(1-y)),angle=d*k*8;
@@ -848,18 +1234,21 @@ function pressType(){
     titleLetters[i].style.textShadow=`.002em ${(k*.022).toFixed(4)}em .032em rgba(23,21,12,${(k*.21).toFixed(3)})`;
   }
 }
-nameplate.addEventListener('pointermove',e=>{
-  if(e.pointerType==='touch'||!fineHand.matches||stopMotion()||moving)return;
+function setType(e){
   pressX=e.clientX;pressY=e.clientY;
   if(!setFrame)setFrame=requestAnimationFrame(pressType);
+}
+nameplate.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='touch'&&!contactHost&&fineHand.matches&&!stopMotion()&&!moving)setType(e);
 },{passive:true});
-for(const event of ['pointerleave','pointercancel'])nameplate.addEventListener(event,clearType);
+for(const event of ['pointerleave','pointercancel'])nameplate.addEventListener(event,e=>{if(e.pointerType!=='touch'&&!contactHost)clearType();});
 window.addEventListener('blur',clearType);
 reduce.addEventListener('change',clearType);
 $('motion').addEventListener('click',clearType);
 
 // Draw just the lead being inspected. All measurements are taken before
 // moving the print, so the dot's path ends on the real, stationary hit box.
+let feedLead;
 function feedStage(row){
   const actor=row.querySelector('.actor');if(!actor||row.querySelector('[data-ink]'))return;
   const ring=row.querySelector('.ordinal').getBoundingClientRect(),end=actor.getBoundingClientRect(),b=row.getBoundingClientRect();
@@ -867,31 +1256,30 @@ function feedStage(row){
   const x=ring.right-b.left+ring.width*.036,y=ring.top+ring.height/2-b.top;
   const ex=end.left-b.left,ey=end.top+end.height/2-b.top,dx=(ex-x)*.7;
   if(dx<2)return;
-  let svg=row.querySelector('.mini-feed');
-  if(!svg){
-    svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-    svg.setAttribute('class','mini-feed');svg.setAttribute('aria-hidden','true');
-    const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('pathLength','1');svg.append(path);row.append(svg);
+  if(!feedLead){
+    feedLead=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    feedLead.setAttribute('class','mini-feed');feedLead.setAttribute('aria-hidden','true');
+    const path=document.createElementNS(feedLead.namespaceURI,'path');path.setAttribute('pathLength','1');feedLead.append(path);
   }
-  svg.setAttribute('viewBox',`0 0 ${b.width} ${b.height}`);
-  svg.firstChild.setAttribute('d',`M${x} ${y} C${x+dx} ${y} ${ex-dx} ${ey} ${ex} ${ey}`);
+  if(feedLead.parentNode!==row)row.append(feedLead);
+  feedLead.setAttribute('viewBox',`0 0 ${b.width} ${b.height}`);
+  feedLead.firstChild.setAttribute('d',`M${x} ${y} C${x+dx} ${y} ${ex-dx} ${ey} ${ex} ${ey}`);
 }
 pages.addEventListener('focusin',e=>{
   if(!moving&&!stopMotion()&&e.target.matches('.steps button:focus-visible'))feedStage(e.target);
 });
-// Once per row entry, locate the side of the ink well that met the hand.
-// Moving across its terminals must not seed a second drop in the same ring.
-pages.addEventListener('pointerover',event=>{
-  if(event.pointerType==='touch'||!fineHand.matches||stopMotion()||moving)return;
-  const row=event.target.closest('.steps button,.reference-list button');
-  if(!row||(event.relatedTarget instanceof Node&&row.contains(event.relatedTarget)))return;
-  const well=row.querySelector('.ordinal'),r=well.getBoundingClientRect();
+pages.addEventListener('focusout',e=>{if(e.target!==touchItem?.host)e.target.querySelector('.mini-feed')?.remove();});
+// One drop per entry, even while crossing multiple actors in the same row.
+function wetPrint(item,event){
+  const row=item.host,well=row.querySelector('.ordinal'),r=well.getBoundingClientRect();
+  item.well=well;item.wellStyle=well.getAttribute('style');
   feedStage(row);
   const dx=event.clientX-r.left-r.width/2,dy=event.clientY-r.top-r.height/2;
   const reach=36/Math.max(1,Math.hypot(dx,dy));
   well.style.setProperty('--wet-x',(50+dx*reach).toFixed(1)+'%');
   well.style.setProperty('--wet-y',(50+dy*reach).toFixed(1)+'%');
-},{passive:true});
+}
+
 
 // A pleated paper index. The actual rows move along the hinges: the hit
 // areas, keyboard navigation and reading order never depend on a screenshot.
@@ -991,13 +1379,40 @@ function letGoRibbon(){reader.classList.remove('tug');}
 function catchRibbon(){
   if(!moving&&!stopMotion()&&!insert.open&&!directory.open&&!leaflet.open)reader.classList.add('tug');
 }
-bookmark.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')catchRibbon();});
-bookmark.addEventListener('pointerdown',catchRibbon);
-bookmark.addEventListener('pointerup',e=>{if(e.pointerType==='touch')letGoRibbon();});
+const proofs=new WeakMap();
+const registerContact=(()=>{
+  let held=null,x=0,y=0;
+  function end(){
+    if(!held)return;
+    delete held.dataset.contact;
+    if(held===bookmark){
+      letGoRibbon();bookmark.style.removeProperty('--pull');bookmark.style.removeProperty('--swing');
+      if(!bookmark.style.length)restorePrint(bookmark,'style',null);
+    }else proofs.get(held.closest('.register-list'))?.();
+    held=null;
+  }
+  function move(element,e){
+    const next=element?.closest('#bookmark,#pages .register-line')||null;
+    if(!next||moving||document.hidden)return end();
+    if(next!==held){
+      if(held&&next!==bookmark&&held!==bookmark)delete held.dataset.contact;
+      else end();
+      held=next;held.dataset.contact='';
+      if(held!==bookmark)return proofs.get(held.closest('.register-list'))?.(held);
+      x=e.clientX;y=e.clientY;catchRibbon();
+    }
+    if(held===bookmark&&!stopMotion()){
+      bookmark.style.setProperty('--swing',Math.max(-20,Math.min(20,4-(e.clientX-x)*.47))+'deg');
+      bookmark.style.setProperty('--pull',Math.max(.95,Math.min(1.42,1.18+(e.clientY-y)*.006)));
+    }
+  }
+  return {move,end};
+})();
+for(const name of ['pointerenter','pointerdown'])bookmark.addEventListener(name,e=>{if(e.pointerType!=='touch')catchRibbon();});
 bookmark.addEventListener('focus',()=>{if(bookmark.matches(':focus-visible'))catchRibbon();});
-for(const name of ['pointerleave','pointercancel','blur'])bookmark.addEventListener(name,letGoRibbon);
+for(const name of ['pointerleave','pointercancel','blur'])bookmark.addEventListener(name,e=>{if(e.pointerType!=='touch'&&!bookmark.hasAttribute('data-contact'))letGoRibbon();});
 window.addEventListener('blur',letGoRibbon);
-bookmark.addEventListener('click',e=>jump(current,{contents:!contentsOpen,keyboard:!e.detail}));
+bookmark.addEventListener('click',e=>jump(current,{contents:!contentsOpen,keyboard:!e.detail,bookmark:true}));
 function registerKey(e){
   if(e.key==='Escape'){e.preventDefault();jump(current);return true;}
   if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return false;
@@ -1064,15 +1479,18 @@ function composeRegister(mark,keyboard){
     if(first||!img||img.complete||!img.decode)commit();else img.decode().then(commit,()=>{});
   }
   show(mark,true);
+  const showRow=(row=list.querySelector('.register-line:focus-visible'))=>show(row?Number(row.dataset.leaf):mark);
+  proofs.set(list,showRow);
   function preview(e){
     const row=e.target.closest('.register-line');
     if(!row||e.pointerType==='touch'||(e.relatedTarget instanceof Node&&row.contains(e.relatedTarget)))return;
-    show(Number(row.dataset.leaf));
+    if(e.type==='focusin'&&!row.matches(':focus-visible'))return;
+    showRow(row);
   }
   list.addEventListener('pointerover',preview,{passive:true});
   list.addEventListener('focusin',preview);
-  list.addEventListener('pointerleave',()=>{const focused=list.querySelector('.register-line:focus-visible');show(focused?Number(focused.dataset.leaf):mark);});
-  list.addEventListener('focusout',e=>{if(!list.contains(e.relatedTarget))show(mark);});
+  list.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')showRow();});
+  list.addEventListener('focusout',e=>{if(!list.contains(e.relatedTarget)&&!list.querySelector('[data-contact]'))show(mark);});
   return {left,right};
 }
 // An extra, unnumbered flyleaf at the front keeps the short trip from page
@@ -1388,7 +1806,7 @@ const noteSlips=(()=>{
 
 // Desk still life. Work in still.py's orthographic camera coordinates, not
 // viewport pixels. The original CSS pose, perspective and shadows stay intact.
-(()=>{
+const deskProps=(()=>{
   const table=$('desk'),tau=2*Math.PI,clamp=n=>Math.max(-1,Math.min(1,n));
   const circle=(c,x,y,r,k=1)=>{c.moveTo(x+r,y);c.ellipse(x,y,r,r*k,0,0,tau);};
   // Turn a circular part in its own plane, then project it back. Each height
@@ -1532,6 +1950,15 @@ const noteSlips=(()=>{
       return v>440&&v<1173&&Math.abs(u-mid)<width&&[(u-mid)/width,1];
     }}
   ];
+  // Draw in negative coordinates. Refit the backing store on fold/rotation,
+  // capping Retina phones at two pixels per displayed pixel.
+  function fitPlate(i){
+    const c=i.ctx,layer=c.canvas,dpr=Math.min(devicePixelRatio||1,2);
+    const scale=devicePixelRatio>2?Math.min(1,dpr*projection(i).scale):1;
+    const w=Math.floor(i.w*scale),h=Math.floor(i.h*scale);
+    if(!w||!h||layer.width===w&&layer.height===h)return;
+    layer.width=w;layer.height=h;c.scale(w/i.w,h/i.h);c.drawImage(i.photo,0,0);
+  }
   function prepare(i){
     if(i.draw===pen||i.ctx)return true;
     if(!i.photo){
@@ -1540,16 +1967,15 @@ const noteSlips=(()=>{
       i.photo=new Image();i.photo.onload=()=>{if(i===lens)restLens();if(i===over)wake();};i.photo.src=src;
     }
     if(!i.photo.naturalWidth)return false;
-    const layer=el('canvas','prop-plate');layer.width=i.w;layer.height=i.h;
-    const c=layer.getContext('2d');if(!c)return false;
-    c.drawImage(i.photo,0,0);
+    const layer=el('canvas','prop-plate');
+    i.ctx=layer.getContext('2d');if(!i.ctx)return false;
+    fitPlate(i);
     if(i.draw===focus)i.glass=reflections(i.photo);
-    layer.setAttribute('aria-hidden','true');i.node.append(layer);i.ctx=c;return true;
+    layer.setAttribute('aria-hidden','true');i.node.append(layer);return true;
   }
   // The switch is a child of the actual plate, so every projection, including
   // an in-flight turn, carries the elliptical hit area with the optical axis.
   const lens=items[1],key='nwork:exposure:v1',root=document.documentElement;
-  const meta=document.querySelector('meta[name="theme-color"]');
   const iris=el('button','iris-control'),compact=el('button','iris-control',
     '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path/></svg>');
   iris.id='iris';compact.id='iris-compact';compact.hidden=true;
@@ -1579,7 +2005,6 @@ const noteSlips=(()=>{
   function expose(next,animate){
     dark=next;const theme=dark?'dark':'light';
     root.dataset.theme=theme;
-    if(meta)meta.content=dark?'#17191b':'#eeede9';
     for(const button of [iris,compact]){
       button.setAttribute('aria-pressed',String(dark));
       button.title=dark?'Открыть диафрагму · Светлая тема':'Закрыть диафрагму · Тёмная тема';
@@ -1592,6 +2017,7 @@ const noteSlips=(()=>{
   }
   function toggle(){
     expose(!dark,true);
+    Atlas.haptic('iris','selection',.45);
     const theme=root.dataset.theme;
     try{localStorage.setItem(key,theme);}catch{}
     window.dispatchEvent(new CustomEvent('atlas:exposure',{detail:{theme}}));
@@ -1603,8 +2029,13 @@ const noteSlips=(()=>{
   // One tab stop. Keep the exposed part of the lens clickable even if the
   // book has slid it almost entirely out of view.
   const small=matchMedia('(max-width:760px), (max-height:480px)');
-  function dockIris(full){
-    const fallback=!full||small.matches;
+  let full=false;
+  function dockIris(){
+    const edge=root.dataset.barEdge,style=getComputedStyle(root),box=iris.getBoundingClientRect();
+    const width=parseFloat(style.getPropertyValue('--native-bar-width'))||0;
+    const top=parseFloat(style.getPropertyValue('--native-protected-top'))||0;
+    const unsafe=box.top<top&&(edge==='left'&&box.left<width||edge==='right'&&box.right>innerWidth-width);
+    const fallback=!full||small.matches||unsafe;
     iris.tabIndex=fallback?-1:0;
     if(fallback)compact.hidden=false;
     else iris.removeAttribute('aria-hidden');
@@ -1614,28 +2045,50 @@ const noteSlips=(()=>{
   }
   iris.addEventListener('focus',()=>{if(iris.tabIndex<0)compact.focus({preventScroll:true});});
   if(window.IntersectionObserver){
-    const visibility=new IntersectionObserver(entries=>dockIris(entries[entries.length-1].intersectionRatio>=.995),{threshold:.995});
+    const visibility=new IntersectionObserver(entries=>{full=entries.at(-1).intersectionRatio>=.995;dockIris();},{threshold:.995});
     visibility.observe(iris);
-    small.addEventListener('change',()=>{visibility.unobserve(iris);visibility.observe(iris);});
-  }else dockIris(false);
+    lens.node.addEventListener('transitionend',dockIris);
+    for(const name of ['resize','atlas:viewport'])window.addEventListener(name,dockIris);
+  }else dockIris();
   function clear(i){
     i.rest=i.springs=null;
     if(i.draw!==pen){i.node.classList.remove('live-plate');if(i===lens)restLens();return;}
     nib.classList.remove('poised');
     for(const key of ['rest','tilt','gloss','shine'])nib.style.removeProperty('--pen-'+key);
+    if(!nib.style.length)restorePrint(nib,'style',null);
   }
   let over=null,frame=0,last=0,point=null;
   function wake(){if(!frame)frame=requestAnimationFrame(tick);}
-  function pick(){
-    over=null;
+  function locate(x,y){
+    if(!window.DOMMatrix)return null;
     for(const i of items){
       if(i.draw===pen&&(penWork||nib.classList.contains('writing')||nib.getAnimations().length))continue;
-      const p=i.rest||projection(i),dx=point.x-p.x,dy=point.y-p.y;
+      const p=i.rest||projection(i),dx=x-p.x,dy=y-p.y;
       const hit=i.hit((dx*p.m.a+dy*p.m.c)/p.scale+i.w/2,(dx*p.m.b+dy*p.m.d)/p.scale+i.h/2);
-      if(!hit)continue;
-      over=i;i.rest=p;i.target=[1,clamp(hit[0]),clamp(hit[1])];break;
+      if(hit)return {i,p,hit};
     }
+    return null;
+  }
+  function pick(){
+    const found=locate(point.x,point.y);
+    over=found?.i||null;
+    if(over){over.rest=found.p;over.target=[1,...found.hit.map(clamp)];}
     point=null;
+  }
+  // The finger owns the part it caught, even beyond its silhouette. Resolve
+  // the displacement in its resting plane, independent of implicit capture.
+  let grip=null;
+  function contactStart(x,y){
+    release();
+    const found=locate(x,y);if(!found||stopMotion())return;
+    const {i,p,hit}=found;
+    grip={i,p,x,y,hit};over=i;i.rest=p;i.target=[1,...hit.map(clamp)];wake();
+  }
+  function contactMove(x,y){
+    if(!grip)return;
+    const {i,p,hit}=grip,dx=(x-grip.x)/p.scale,dy=(y-grip.y)/p.scale;
+    const [w,h]=i===lens?[390,404]:i.draw===pen?[748,65]:[369,377];
+    i.target=[1,clamp(hit[0]+(dx*p.m.a+dy*p.m.c)/w),clamp(hit[1]+(dx*p.m.b+dy*p.m.d)/h)];wake();
   }
   function tick(now){
     frame=0;
@@ -1673,26 +2126,32 @@ const noteSlips=(()=>{
     }
     if(!frame)last=0;
   }
-  function release(){point=null;if(over){over=null;wake();}}
+  function release(){point=grip=null;if(over){over=null;wake();}}
   function reset(){
     if(frame)cancelAnimationFrame(frame);
-    frame=last=0;point=over=null;
+    frame=last=0;point=over=grip=null;
     if(travel){travel=null;drawStop(Number(dark));}
     for(const i of items)if(i.rest)clear(i);
   }
   expose(dark,false);
   document.addEventListener('pointermove',e=>{
-    if(!window.DOMMatrix||(e.target!==table&&e.target!==iris)||e.pointerType==='touch'||e.buttons||!fineHand.matches||stopMotion())return release();
+    if(e.pointerType==='touch'||grip)return;
+    if(!window.DOMMatrix||(e.target!==table&&e.target!==iris)||e.buttons||!fineHand.matches||stopMotion())return release();
     point={x:e.clientX,y:e.clientY};wake();
   },{passive:true});
-  document.addEventListener('pointerout',e=>{if(!e.relatedTarget)release();},{passive:true});
-  for(const event of ['pointercancel','pointerdown'])document.addEventListener(event,release,{passive:true});
+  document.addEventListener('pointerout',e=>{if(!e.relatedTarget&&e.pointerType!=='touch'&&!grip)release();},{passive:true});
+  for(const event of ['pointercancel','pointerdown'])document.addEventListener(event,e=>{if(e.pointerType!=='touch'&&!grip)release();},{passive:true});
   for(const event of ['resize','blur','pagehide'])window.addEventListener(event,reset);
+  window.addEventListener('resize',()=>{
+    for(const item of items)if(item.ctx)fitPlate(item);
+    if(lens.ctx)restLens();
+  });
   document.addEventListener('visibilitychange',reset);
   const observer=new MutationObserver(reset);
   observer.observe(reader,{attributes:true,attributeFilter:['class']});
   observer.observe(pages,{childList:true});
   for(const d of [directory,leaflet,$('insert')])observer.observe(d,{attributes:true,attributeFilter:['open']});
+  return {hitTest:(x,y)=>locate(x,y)?.i.node||null,contactStart,contactMove,contactEnd:release,interrupt:reset};
 })();
 
 // Inputs, URL and accessibility. The current spread is part of its shareable URL.
@@ -1712,18 +2171,18 @@ async function unfold(view='scheme',instant=false,step=''){
   try{
     const factory=await Atlas.getInsert();
     if(sheetRequest!==ticket||route!==chapters[current])return;
-    if(!loose)loose=factory({$,el,esc,svg,pad,reader,pages,insert,people,chargeId,titleOf,stopMotion,stageNote,priceNote,closeNote,leaflet,address,
+    if(!loose)loose=factory({$,el,esc,svg,pad,reader,pages,insert,people,chargeId,titleOf,stopMotion,stageNote,priceNote,closeNote,leaflet,address,gestures,
       costs:async()=>tariff||=await Atlas.costs(),archive:{data:()=>labData,routes,testPrint,pricePrint,ratesPrint,linkMeasurements,numWord,finishNotes:noteSlips.finish}});
     await loose.show(route,current,view,instant,step);
     if(!folio&&step&&sheetRequest===ticket){const ix=route.stages.findIndex(s=>s.id===step);if(ix>=0)stageNote(ix);}
   }catch(err){
-    if(sheetRequest===ticket){dropSheet();offlineNote('data-unfold',err);}
+    if(sheetRequest===ticket){dropSheet();if(instant)throw err;offlineNote('data-unfold',err);}
   }finally{if(sheetRequest===ticket)reader.classList.remove('fetching');}
 }
 function warmInsert(e){if(e.target.closest('[data-unfold],.folio-source')&&!navigator.connection?.saveData)Atlas.getInsert().catch(()=>{});}
 pages.addEventListener('pointerover',warmInsert,{passive:true});
 pages.addEventListener('focusin',e=>{
-  if(penWork&&e.target.matches(':focus-visible')&&e.target.closest('.in-progress'))trace();
+  if(penWork&&!penWork.paused&&e.target.matches(':focus-visible')&&e.target.closest('.in-progress'))trace();
   warmInsert(e);
 });
 const titleAt=i=>i?human(chapters[i]):'Обложка';
@@ -1747,6 +2206,7 @@ function address(){
   const extra=loose?.open?'/'+loose.view:'';
   const ref=contentsOpen?'#book/contents':current?'#book/'+part.id+extra+(stage?'/'+stage.id:''):'#top';
   pendingRef=ref;baseHash=location.hash;
+  queueMicrotask(()=>Atlas.notifyState('route'));
   if(!addressQueued){addressQueued=true;queueMicrotask(commitAddress);}
   document.title=(contentsOpen?'Оглавление · ':(stage?stage.name+' · ':'')+(current?titleAt(current)+' · ':''))+'Связки · NWORK';
 }
@@ -1775,61 +2235,94 @@ function syncQuiet(){
 let waitingPage=null;
 function cancelPageRequest(){
   if(!waitingPage)return;
+  waitingPage.cancelled=true;
   waitingPage=null;reader.removeAttribute('aria-busy');
+}
+function resolveDestination(direction){
+  if(contentsOpen&&!waitingPage)return direction>0?1:0;
+  const from=waitingPage?.to??current;
+  return direction>0&&from===chapters.length-1?0:Math.max(0,from+direction);
+}
+function needsArchive(to){return !labData&&to>routes.length&&chapters[to].id!=='team';}
+// Keep the warm path synchronous (keyboard, wheel and index). The same
+// cancellation token guards both the cold archive and a cold engraving.
+function prepareDestination(request,ready,failed){
+  const {to,options={}}=request;
+  function composeReady(){
+    if(request.cancelled)return;
+    const next=options.contents?composeRegister(to,options.keyboard):compose(to);
+    const plate=next.left?.querySelector('img.plate');
+    if(plate)plate.decoding='sync';
+    if(request.preview&&!sheetSize.matches&&((plate&&!plate.complete)||document.fonts.status==='loading')){
+      return Promise.allSettled([plate?.decode(),document.fonts.ready]).then(()=>{
+        if(!request.cancelled)return ready(next);
+      });
+    }
+    return ready(next);
+  }
+  if(options.contents||!needsArchive(to))return composeReady();
+  return Atlas.lab().then(archive=>{
+    if(request.cancelled)return;
+    labData=archive;return composeReady();
+  },err=>{if(!request.cancelled)return failed(err);});
+}
+function commitDestination(request,present){
+  const {to,options={},focus=document.activeElement}=request;
+  const before=current,fromList=contentsOpen,showingList=!!options.contents;
+  const focusLost=$('open-book')===focus||pages.contains(focus)||(!to&&!showingList&&(focus===desk||focus===$('to-cover')));
+  current=to;activeStage=-1;contentsOpen=showingList;
+  present?.();updateBar();
+  if(focusLost)(to||showingList?desk:$('open-book')).focus({preventScroll:true});
+  if(!options.initial){
+    if(options.bookmark)Atlas.haptic('bookmark','selection',.4);
+    else if((!before&&!fromList)||(!to&&!showingList))Atlas.haptic('coverCommit','impact',.75);
+    else Atlas.haptic('pageCommit','impact',.38);
+  }
+  return showRoute(to,options);
+}
+function showRoute(to,options){
+  if(contentsOpen){address();return;}
+  const target=chapters[to];
+  if(options.view&&(target.stages?options.view!=='folio':hasFolio(target)&&options.view==='folio')){
+    return unfold(options.view,true,options.stage);
+  }
+  const si=target.stages?.findIndex(s=>s.id===options.stage)??-1;
+  if(si>=0)stageNote(si);else if(!options.initial||location.hash)address();
+  if(options.initial&&current)document.fonts.ready.then(()=>{
+    if(!moving&&!gestures.turning&&current===to&&!penWork)trace();
+  });
 }
 async function jump(to,options={}){
   if(!Number.isInteger(to)||to<0||to>=chapters.length)return;
-  const showingList=!!options.contents;
-  const changeList=showingList!==contentsOpen;
+  const showingList=!!options.contents,fromList=contentsOpen,changeList=showingList!==fromList;
   letGoRibbon();dropSheet();closeDirectory();closeNote();finishTurn((changeList||to!==current)&&!options.instant&&!stopMotion());
-  const before=current;
-  const target=chapters[to];
-  const needsLab=!showingList&&to>routes.length && target.id!=='team';
-  if(needsLab&&!labData){
-    // Retreat while the appendix loads without filling in the abandoned side.
-    const request=waitingPage={to};
-    parkPen();reader.setAttribute('aria-busy','true');
-    try{
-      const archive=await Atlas.lab();
-      if(request!==waitingPage)return;
-      labData=archive;
-    }catch(err){
-      if(request===waitingPage){trace();offlineNote(`data-jump="${to}"`,err);}
-      return;
-    }finally{if(request===waitingPage)cancelPageRequest();}
+  if(!changeList&&current===to&&pages.firstElementChild)return showRoute(to,options);
+  const before=current,request={to,options};
+  if(!showingList&&needsArchive(to)){
+    waitingPage=request;parkPen();reader.setAttribute('aria-busy','true');
   }
-  if(changeList||current!==to||!pages.firstElementChild){
-    const focused=document.activeElement;
-    const focusLost=$('open-book')===focused||pages.contains(focused)||(!to&&!showingList&&(focused===desk||focused===$('to-cover')));
-    const next=showingList?composeRegister(to,options.keyboard):compose(to);
-    const fromList=contentsOpen;
-    current=to;activeStage=-1;contentsOpen=showingList;
-    // The register is in front of page 01, never an extra numbered chapter.
-    if(changeList&&(showingList?before:to)&&!options.instant&&!stopMotion()&&pages.firstElementChild&&!document.hidden&&Element.prototype.animate){
-      riffle(next,showingList,showingList?before:to,!showingList&&before!==to);
-    }else flip(next,fromList ? .5 : before,showingList ? .5 : to,!options.instant);
-    updateBar();
-    if(focusLost)(to||showingList?desk:$('open-book')).focus({preventScroll:true});
-  }
-  if(showingList){address();return;}
-  if(options.view&&(target.stages?options.view!=='folio':hasFolio(target)&&options.view==='folio')){unfold(options.view,true,options.stage);return;}
-  const si=target.stages?.findIndex(s=>s.id===options.stage)??-1;
-  if(si>=0)stageNote(si);else if(!options.initial||location.hash)address();
-  if(options.initial&&current)document.fonts.ready.then(()=>{if(!moving&&current===to&&!penWork)trace();});
+  return prepareDestination(request,next=>{
+    if(request===waitingPage)cancelPageRequest();
+    return commitDestination(request,()=>{
+      // The register is in front of page 01, never an extra numbered chapter.
+      if(changeList&&(showingList?before:to)&&!options.instant&&!stopMotion()&&pages.firstElementChild&&!document.hidden&&Element.prototype.animate){
+        riffle(next,showingList,showingList?before:to,!showingList&&before!==to);
+      }else flip(next,fromList ? .5 : before,showingList ? .5 : to,!options.instant);
+    });
+  },err=>{
+    cancelPageRequest();if(options.initial)throw err;
+    trace();offlineNote(`data-jump="${to}"`,err);
+  });
 }
 function fromURL(){
   pendingRef='';
   const bits=location.hash.slice(1).split('/');
-  if(bits[0]==='book'&&bits[1]==='contents'){jump(current,{contents:true,instant:true,initial:true});return;}
+  if(bits[0]==='book'&&bits[1]==='contents')return jump(current,{contents:true,instant:true,initial:true});
   const idx=bits[0]==='book'?chapters.findIndex(c=>c.id===bits[1]):0;
   const view=['scheme','expenses','folio'].includes(bits[2])?bits[2]:null;
-  jump(Math.max(0,idx),{instant:true,stage:bits[view?3:2],view,initial:true});
+  return jump(Math.max(0,idx),{instant:true,stage:bits[view?3:2],view,initial:true});
 }
-function turn(d){
-  if(contentsOpen&&!waitingPage)return jump(d>0?1:0);
-  const from=waitingPage?.to??current;
-  return jump(d>0&&from===chapters.length-1?0:Math.max(0,from+d));
-}
+function turn(d){return jump(resolveDestination(d));}
 $('motion').addEventListener('click',()=>{
   quiet=!quiet;try{localStorage.setItem('atlas:quiet',quiet?'1':'0');}catch{}syncQuiet();
 });
@@ -1848,6 +2341,7 @@ for(const dialog of [directory,leaflet]){
     if(ev.clientX<rect.left||ev.clientX>rect.right||ev.clientY<rect.top||ev.clientY>rect.bottom)dismiss();
   });
 }
+const desk=$('desk'),gestures=createGestures();
 let cancelClick=0;
 document.addEventListener('click',e=>{
   if(cancelClick&&e.detail>0&&performance.now()<cancelClick&&$('desk').contains(e.target)){e.preventDefault();e.stopImmediatePropagation();}
@@ -1893,15 +2387,16 @@ document.addEventListener('keydown',e=>{
   else return;
   e.preventDefault();
 });
+// Preserve mouse/pen drags and the independent fineHand hover path.
 let touch;
-const desk=$('desk');
 desk.addEventListener('pointerdown',e=>{
-  if(!e.isPrimary||e.button!==0){touch=null;return;}
+  if(e.pointerType==='touch'||!e.isPrimary||e.button!==0||leaflet.open||directory.open||insert.open){touch=null;return;}
   touch={id:e.pointerId,x:e.clientX,y:e.clientY};
 },{passive:true});
 window.addEventListener('pointerup',e=>{
-  if(!touch||touch.id!==e.pointerId)return;
+  if(e.pointerType==='touch'||!touch||touch.id!==e.pointerId)return;
   const dx=e.clientX-touch.x,dy=e.clientY-touch.y;touch=null;
+  if(leaflet.open||directory.open||insert.open)return;
   if(Math.abs(dx)<Math.max(36,Math.min(84,innerWidth*.085))||Math.abs(dx)<Math.abs(dy)*1.38)return;
   cancelClick=performance.now()+340;turn(dx<0?1:-1);
 },{passive:true});
@@ -1925,6 +2420,11 @@ window.addEventListener('wheel',e=>{
   lastDelta=amt;lastWheel=now;peak=Math.max(peak,amt);wheel+=delta;
   if(!raised&&Math.abs(wheel)>=35){raised=true;turn(wheel>0?1:-1);}
 },{passive:false});
-reduce.addEventListener('change',syncQuiet);window.addEventListener('hashchange',fromURL);
-buildContents();syncQuiet();fromURL();
+reduce.addEventListener('change',syncQuiet);
+window.addEventListener('hashchange',()=>fromURL().catch(err=>{Atlas.notifyState('failed');offlineNote('data-home',err);}));
+buildContents();syncQuiet();
+Atlas.bindReader({ready:fromURL(),interrupt:gestures.interrupt,
+  hash:()=>pendingRef&&location.hash===baseHash?pendingRef:location.hash,quiet:()=>quiet,
+  busy:()=>gestures.busy||!!(moving||penWork||waitingPage||indexFlight||directory.open||
+    (leaflet.open&&activeStage<0)||loose?.busy||reader.classList.contains('fetching'))});
 })();

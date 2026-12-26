@@ -994,3 +994,28 @@ html:not([data-still]) .map-person:is(:hover,:focus-visible){scale:1.14;rotate:-
 .assay-place{font:600 .83em/1.35 var(--mono);font-variant-numeric:tabular-nums;color:currentColor;opacity:.78}
 .assay-row .assay-who .assay-sub{grid-column:2;display:block;white-space:normal;font:550 clamp(11px,.86vw,14px)/1.45 var(--mono);letter-spacing:-.025em;overflow-wrap:anywhere}
 .assay-inside p+p{margin-top:.6em}
+
+/* Duo: leave the paper full bleed. One inset per edge, even when UIKit
+   and viewport-fit=cover both report the system bar. */
+html[data-device="duo"] {
+  --duo-l:max(env(safe-area-inset-left,0px),var(--native-safe-left,0px),var(--bar-l,0px));
+  --duo-r:max(env(safe-area-inset-right,0px),var(--native-safe-right,0px),var(--bar-r,0px));
+  --duo-t:max(env(safe-area-inset-top,0px),var(--native-safe-top,0px));
+  --duo-b:max(env(safe-area-inset-bottom,0px),var(--native-safe-bottom,0px));
+  --duo-pad:clamp(14px,3vw,26px);
+  --duo-head:calc(54px + var(--duo-t));
+  scroll-padding-top:var(--duo-head)
+}
+html[data-device="duo"][data-bar-edge="left"] { --bar-l:var(--native-bar-width,0px) }
+html[data-device="duo"][data-bar-edge="right"] { --bar-r:var(--native-bar-width,0px) }
+html[data-device="duo"] .topbar { height:var(--duo-head) }
+html[data-device="duo"] .bar-inner {
+  padding:var(--duo-t) calc(var(--duo-r) + var(--duo-pad)) 0 calc(var(--duo-l) + var(--duo-pad));
+  gap:12px
+}
+html[data-device="duo"] .topbar .bar-actions { margin-left:auto;gap:12px }
+html[data-device="duo"] .topbar :is(.change-design,.menu-link) { min-height:44px }
+html[data-device="duo"] .contents-sheet {
+  max-width:calc(100vw - var(--duo-l) - var(--duo-r) - 2 * var(--duo-pad));
+  max-height:calc(100dvh - var(--duo-head) - var(--duo-b) - 12px)
+}

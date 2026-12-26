@@ -1,6 +1,6 @@
 Atlas.createSheet=function(api){
 "use strict";
-const {$,el,esc,svg,pad,reader,pages,insert,people,chargeId,titleOf,stopMotion,stageNote,priceNote,closeNote,leaflet,address,costs,archive}=api;
+const {$,el,esc,svg,pad,reader,pages,insert,people,chargeId,titleOf,stopMotion,stageNote,priceNote,closeNote,leaflet,address,costs,archive,gestures}=api;
 // Each terminal has its own ink on the live sheet. Stamp the same marks
 // on a complete, immutable canvas.circuit for both faces of the tear/fold.
 function printCircuit(root,route){
@@ -197,7 +197,7 @@ function printCircuit(root,route){
 // boxes, tab order and pointer behaviour, including during the return trip.
 const pickup=(()=>{
   const lifted=new Map(), wiring=new WeakMap();
-  let frame=0,last=0,slot=-1,flight=null;
+  let frame=0,last=0,slot=-1,flight=null,contact=null;
   const enabled=()=>!document.hidden&&!stopMotion()&&insert.open&&!insert.dataset.flight;
   const source=()=>slot<0?null:insert.querySelectorAll('[data-terminal]')[slot];
   function project(button,x,y){
@@ -210,6 +210,7 @@ const pickup=(()=>{
   }
   function flatten(){
     cancelAnimationFrame(frame);frame=last=0;
+    if(contact){delete contact.dataset.contact;contact=null;}
     if(!lifted.size)return;
     for(const b of lifted.keys())rest(b);
     wiring.get(insert.querySelector('.terminals'))?.();
@@ -261,14 +262,27 @@ const pickup=(()=>{
     }
     if(lifted.size&&!frame)frame=requestAnimationFrame(tick);
   }
+  // The arbiter hit-tests against the stationary buttons, even while the
+  // system is implicitly capturing all moves on the very first terminal.
+  function pointAt(element,event){
+    const button=element?.closest('#insert .terminal')||null;
+    if(contact!==button){
+      if(contact)delete contact.dataset.contact;
+      contact=button;if(button)button.dataset.contact='';
+    }
+    // Only change the spring target on release. take() still needs the
+    // actual live rotation when the browser delivers its click.
+    aim(button,event);
+  }
+  gestures.bindTerminals({move:pointAt,end:()=>pointAt(null)});
   function bind(keys,redraw){
     settle();wiring.set(keys,redraw);
     if(leaflet.open&&enabled())source()?.classList.add('off-sheet');
     keys.addEventListener('pointermove',e=>{
       if(e.pointerType!=='touch'&&!e.buttons)aim(e.target.closest('.terminal'),e);
     },{passive:true});
-    keys.addEventListener('pointerleave',()=>aim(null));
-    keys.addEventListener('pointercancel',flatten);
+    keys.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')aim(null);});
+    keys.addEventListener('pointercancel',e=>{if(e.pointerType!=='touch')flatten();});
     keys.addEventListener('focusin',e=>{if(e.target.matches('.terminal:focus-visible'))aim(e.target);});
     keys.addEventListener('focusout',()=>aim(null));
   }
@@ -388,7 +402,7 @@ const pickup=(()=>{
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>{
     settle();if(stopMotion())source()?.classList.remove('off-sheet');
   });
-  return {bind,project,settle,reset,take};
+  return {bind,project,settle,reset,take,get busy(){return !!flight;}};
 })();
 // Стоимость в центах. Доли недельных и пятичасовых квот не являются ценами.
 // Объём вводит читатель. Он общий для связок и живёт только в текущей вкладке.
@@ -863,6 +877,23 @@ function createPress(){
   const surface=el('canvas','paper-flight');surface.setAttribute('aria-hidden','true');
   const gl=surface.getContext('webgl2',{alpha:true,antialias:true,depth:true,preserveDrawingBuffer:false,powerPreference:'low-power',premultipliedAlpha:true});
   if(!gl)return null;
+  // A lost surface cannot accept a 2D context. Let the current flight
+  // continue on a new Canvas at the same phase, never wait for restoration.
+  let lost=false,disposed=false;
+  const onLoss=()=>{lost=true;};
+  surface.addEventListener('webglcontextlost',onLoss);
+  function dispose(){
+    if(disposed)return;
+    disposed=true;surface.removeEventListener('webglcontextlost',onLoss);
+    surface.remove();surface.width=surface.height=1;
+    if(!gl.isContextLost())gl.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+  try{
+    const mesh=paperMesh(surface,gl);
+    return {...mesh,dispose,get lost(){return lost||disposed||gl.isContextLost();}};
+  }catch(error){dispose();throw error;}
+}
+function paperMesh(surface,gl){
   const program=gl.createProgram();
   for(const [type,src] of [[gl.VERTEX_SHADER,vertexSource],[gl.FRAGMENT_SHADER,fragmentSource]]){
     const shader=gl.createShader(type);gl.shaderSource(shader,src);gl.compileShader(shader);
@@ -918,8 +949,7 @@ function createPress(){
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform1f(loc.phase,t);
       gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);
     },
-    idle(){surface.remove();for(const texture of textures.splice(0))gl.deleteTexture(texture);surface.width=surface.height=1;},
-    get lost(){return gl.isContextLost();}
+    idle(){surface.remove();for(const texture of textures.splice(0))gl.deleteTexture(texture);surface.width=surface.height=1;}
   };
 }
 // Canvas path for readers without WebGL. A sliced recto/verso flexes in
@@ -1118,6 +1148,10 @@ function referenceFolio({route,index,body,foot,motion,entry}){
 
 // The sheet is a small state machine. An interrupted gesture must always
 // resolve to exactly one legible sheet, or the intact original spread.
+// Shared, factory-local density for the circuit, its terminals and both
+// paper renderers. Never override the browser's window.devicePixelRatio.
+const sheetDensity=()=>Math.min(window.devicePixelRatio||1,2);
+let devicePixelRatio=sheetDensity();
 function bindInsert(){
   const sheet=$('insert-paper'),body=$('insert-body'),foot=$('insert-foot');
   const shade=insert.querySelector('.insert-shadow');
@@ -1160,7 +1194,7 @@ function bindInsert(){
   function finish(){folio?.stop();flight?.end();}
   function clearBusy(){delete insert.dataset.loading;insert.removeAttribute('aria-busy');}
   function reset(){
-    pickup.reset();
+    pickup.reset();releasePress();
     if(resizeFrame)cancelAnimationFrame(resizeFrame);resizeFrame=0;
     source?.classList.remove('stripped');source=null;
     folio?.destroy();folio=null;
@@ -1171,12 +1205,17 @@ function bindInsert(){
     press?.idle();delete insert.dataset.flight;delete insert.dataset.renderer;
     for(const node of [dusk,shade]){node.style.removeProperty('opacity');node.style.removeProperty('transform');}
   }
-  function readyPress(){
-    if(!press||press.lost){
-      try{press=createPress();}catch(err){console.warn('Печать на Canvas:',err.message);press=null;}
-      if(!press){press=flatPress();if(press)press.flat=true;}
-    }
+  function releasePress(){
+    press?.dispose?.();press=null;
+  }
+  function canvasPress(){
+    releasePress();press=flatPress();if(press)press.flat=true;
     return press;
+  }
+  function readyPress(){
+    if(press?.lost)return canvasPress();
+    if(!press){try{press=createPress();}catch{/* Context or shader unavailable. */}}
+    return press||canvasPress();
   }
   function animate(kind,front,back,origin,end,duration,onFinish=()=>{}){
     const reverse=kind==='return';
@@ -1190,8 +1229,7 @@ function bindInsert(){
       if(!readyPress()){onFinish();return;}
       try{press.prepare(front,back,origin,end);}
       catch(error){
-        press.idle();if(press.flat)throw error;
-        press=flatPress();if(!press)throw error;press.flat=true;
+        if(press.flat||!canvasPress())throw error;
         press.prepare(front,back,origin,end);
       }
       insert.dataset.flight=kind;insert.dataset.renderer=press.flat?'canvas':'webgl';
@@ -1199,6 +1237,10 @@ function bindInsert(){
       const x0=origin.left+origin.width/2-end.left-end.width/2;
       const y0=origin.top+origin.height/2-end.top-end.height/2;
       function draw(t){
+        if(press.lost){
+          if(!canvasPress())return settle();
+          press.prepare(front,back,origin,end);insert.dataset.renderer='canvas';
+        }
         const s=smooth((t-.14)/.82),swing=Math.sin(Math.PI*s);
         const x=x0*(1-s)+swing*end.width*.035, y=y0*(1-s)+swing*end.height*.049;
         const sx=(origin.width/end.width*(1-s)+s)*(1-.66*swing);
@@ -1211,7 +1253,7 @@ function bindInsert(){
       function tick(now){
         if(done)return;
         if(!start)start=now;
-        if(!motion()||press.lost||now-start>=duration){settle();return;}
+        if(!motion()||now-start>=duration){settle();return;}
         try{const u=(now-start)/duration;draw(reverse?1-u:u);frame=requestAnimationFrame(tick);}
         catch(error){console.warn('Бумага:',error.message);settle();}
       }
@@ -1315,6 +1357,7 @@ function bindInsert(){
     }else display('scheme');
     const mark=generation;
     if(!instant&&motion())tear();else holdSource();
+    if(!instant)Atlas.haptic('insert','impact',.65);
     if(!leaflet.open)exit.focus({preventScroll:true});
     if(document.fonts.status!=='loaded')document.fonts.ready.then(()=>{if(insert.open&&generation===mark&&!flight)refresh();});
     if(view==='expenses'&&await budget())display('expenses');
@@ -1328,6 +1371,10 @@ function bindInsert(){
     tear(true);
   }
   function reflow(){
+    devicePixelRatio=sheetDensity();
+    // A software keyboard is not a new sheet. In particular, do not
+    // reprint a focused calculator or move its caret while the IME is up.
+    if(document.activeElement?.id==='unit-count')return;
     if(!insert.open)return;pickup.settle();finish();
     if(resizeFrame||!insert.open)return;
     resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;if(insert.open){holdSource();refresh();folio?.resize();}});
@@ -1344,12 +1391,20 @@ function bindInsert(){
       if(record)priceNote(record,true,receipt?.mount);
     }
   });
-  window.addEventListener('resize',reflow,{passive:true});
+  document.addEventListener('focusout',e=>{
+    if(e.target.id!=='unit-count')return;
+    requestAnimationFrame(()=>{
+      if(document.activeElement?.id==='unit-count')return;
+      window.scrollTo(0,0);reflow();
+    });
+  });
+  window.addEventListener('atlas:viewport',reflow);
   window.addEventListener('atlas:exposure',reflow);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)finish();});
   document.fonts.addEventListener('loadingdone',()=>{if(insert.open&&!flight)refresh();});
-  window.addEventListener('pagehide',finish);
-  return {show,close,finish,get open(){return insert.open;},get view(){return folio?'folio/'+folio.key:active;}};
+  window.addEventListener('pagehide',()=>{finish();releasePress();});
+  return {show,close,finish,get open(){return insert.open;},get busy(){return !!(flight||pickup.busy||insert.hasAttribute('data-loading'));},
+    get view(){return folio?'folio/'+folio.key:active;}};
 }
 return bindInsert();
 };

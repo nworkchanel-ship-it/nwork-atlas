@@ -14,7 +14,12 @@ button>*,.prop,.boards,#lift,#nib,.access{pointer-events:none}img{-webkit-user-d
 #reader{position:relative;overflow:hidden;height:100vh;height:100dvh;width:100%;isolation:isolate;--size:min(82vw,120svh,1620px);--open:rotateX(3deg);--closed:translate3d(0,8.7svh,0) rotateZ(-5.4deg) rotateX(10deg) scale(.682) translateX(-25%);background:radial-gradient(ellipse at 38% 29%,#f9f8f4 0%,#efefeb 45%,#e4e4df 91%,#dadad6 119%)}
 #reader:before{content:'';position:absolute;inset:0;background:linear-gradient(121deg,rgba(74,74,69,.083),transparent 15%,transparent 64%,rgba(76,76,72,.054) 77%,transparent 96%),linear-gradient(156deg,transparent 70%,rgba(64,63,56,.03) 74%,transparent 85%);pointer-events:none}
 #reader:after,.paper-dialog:after{content:'';position:absolute;z-index:20;inset:0;pointer-events:none;background-image:var(--grain);background-size:138px 138px;mix-blend-mode:multiply;opacity:.087}
+/* Native dialogs (including tables and form controls) live outside #reader. */
+#reader{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html[data-hand=touch] #pages .paper{-webkit-user-select:none;user-select:none}
+#reader :is(input,textarea,select,code,.table-box,[contenteditable=true]){-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 #desk{position:absolute;inset:0;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+#binding-title,#bookmark,#iris,#pages :is(.steps,.reference-list,.register-list) button{touch-action:pinch-zoom}
 #binding-title{pointer-events:none;position:absolute;top:7.9%;left:50%;font:400 min(22.4vw,32svh)/1 var(--serif);text-align:center;letter-spacing:-.081em;padding-right:.075em;transform:translateX(-50%);color:#10100f;transition:transform .65s var(--curve),opacity .36s ease;white-space:nowrap}
 #reader:not(.shut) #binding-title{transform:translate(-50%,-54%) scale(.91);opacity:0}
 .set{position:absolute;inset:0;pointer-events:none}
@@ -46,7 +51,7 @@ button>*,.prop,.boards,#lift,#nib,.access{pointer-events:none}img{-webkit-user-d
 .page.jacket{background:linear-gradient(120deg,#30312f,#1d1e1c 41%,#161715 85%,#1f201e);color:#f4f3ee;box-shadow:0 .17cqw .14cqw #000c,.15cqw .34cqw .35cqw #0008,inset 0 0 0 .094cqw #393a39,inset .12cqw .18cqw .22cqw #ffffff60,inset -.1cqw -.1cqw .2cqw #000e;border-radius:.7cqw .82cqw .77cqw .65cqw;cursor:pointer;display:flex;align-items:center;justify-content:space-between;flex-direction:column;padding:4.5cqw 4.25cqw 3.8cqw 5.85cqw;overflow:hidden;transition:box-shadow .32s}
 .jacket:before{content:'';position:absolute;inset:0;z-index:-1;background:var(--cloth) 0 0/16.3cqw;mix-blend-mode:soft-light;opacity:.85}
 .jacket:after{content:'';position:absolute;inset:0;z-index:2;background:linear-gradient(90deg,#ffffff50 0%,#ffffff17 1%,#0002 3%,#0001 4.35%,#0009 5.3%,#ffffff28 5.95%,#0001 6.6%,transparent 7.4%,transparent 98.2%,#fff1 99.3%,#0006),linear-gradient(118deg,transparent 30%,#fff1 52%,transparent 65%);background-size:100% 100%,260% 100%;background-position:0 0,70% 0;transition:background-position .74s ease}
-.jacket:hover:after,.jacket:focus-visible:after{background-position:0 0,32% 0}
+.jacket:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible):after{background-position:0 0,32% 0}
 .jacket-top{display:flex;align-items:center;justify-content:space-between;width:100%;font:600 1.22cqw/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;text-shadow:1px 1px 1px #000;opacity:.92}
 .jacket-top svg{width:2.7cqw;height:2.7cqw}.jacket-top span{display:flex;align-items:center;gap:.54cqw}
 .jacket-art{position:absolute;width:76%;height:auto;top:49%;left:52.1%;transform:translate(-50%,-50%) rotate(9deg);mix-blend-mode:screen;filter:contrast(1.07) brightness(1.24)}
@@ -75,7 +80,7 @@ button>*,.prop,.boards,#lift,#nib,.access{pointer-events:none}img{-webkit-user-d
 
 
 .left .page-foot,.left .page-foot>button{flex-direction:row-reverse}.left .page-foot>button{padding-left:0}
-.page-foot>button:hover{text-decoration:underline;text-underline-offset:.22em}
+.page-foot>button:is(:where(html:not([data-hand=touch])) :hover,[data-contact]){text-decoration:underline;text-underline-offset:.22em}
 .frontis{min-height:0;flex:1;display:flex;flex-direction:column;align-items:flex-start;padding:3cqw 0 1.55cqw}
 .chapter-title{font:400 5.82cqw/1.27 var(--serif);letter-spacing:-.069em;max-width:100%;text-wrap:balance;margin:-.24cqw 0 -.26cqw -.16cqw;overflow-wrap:anywhere}
 .chapter-title.long{font-size:4.85cqw;letter-spacing:-.064em}
@@ -85,7 +90,7 @@ button>*,.prop,.boards,#lift,#nib,.access{pointer-events:none}img{-webkit-user-d
 .guilloche{stroke-width:.47;stroke-linecap:round}
 .abstract{font-size:clamp(12px,1.41cqw,23px);font-weight:540;line-height:1.44;max-width:98%;letter-spacing:-.019em;text-wrap:pretty}
 .result,.reference-date{margin-top:1.45cqw;display:flex;align-items:center;gap:.68cqw;font-size:clamp(11px,1.23cqw,20px);font-weight:540;line-height:1.35}
-.result span,.reference-date{color:var(--sub)}.result strong{font-weight:760}.result:hover strong,.cost-link:hover{text-decoration:underline;text-underline-offset:.2em}
+.result span,.reference-date{color:var(--sub)}.result strong{font-weight:760}.result:is(:where(html:not([data-hand=touch])) :hover,[data-contact]) strong,.cost-link:is(:where(html:not([data-hand=touch])) :hover,[data-contact]){text-decoration:underline;text-underline-offset:.2em}
 .route-map,.reference-list{position:relative;min-height:0;flex:1;margin-block:1cqw;display:flex;flex-direction:column}
 .steps,.reference-list{display:flex;flex-direction:column;list-style:none;counter-reset:line}
 .steps{flex:1;min-height:0;justify-content:space-evenly}
@@ -105,7 +110,7 @@ button>*,.prop,.boards,#lift,#nib,.access{pointer-events:none}img{-webkit-user-d
 .page-foot .legend{display:inline-block}.page-foot>span:has(.legend){flex:1;gap:1.5cqw}.cost-link{gap:.35em;white-space:nowrap;color:var(--print)}
 .reference-list{justify-content:space-around;gap:0}.reference-list button{font-size:clamp(13px,1.61cqw,26px);letter-spacing:-.03em;font-weight:670;line-height:1.31;gap:1.1cqw}.reference-list .ordinal{width:2.55cqw;justify-content:start;color:var(--sub);font-size:clamp(10px,1.09cqw,18px)}.reference-list li:not(:first-child):before{left:3.7cqw}
 .reference-list small{color:var(--sub);margin-left:auto;white-space:nowrap;font-size:clamp(10px,1.13cqw,18px);font-weight:510}.reference-list.canon button{font-size:clamp(12px,1.37cqw,24px);letter-spacing:-.023em}
-@media(hover:hover){.steps button:hover .ordinal,.steps button:focus-visible .ordinal{color:var(--paper);background-color:var(--print)}.steps button:hover .stage-copy{transform:translateX(.34cqw)}.reference-list button:hover>span:nth-child(2){text-decoration:underline;text-underline-offset:.24em}}
+.reference-list button:is(:where(html:not([data-hand=touch])) :hover,[data-contact])>span:nth-child(2){text-decoration:underline;text-underline-offset:.24em}
 /* Moving sheet and its cast shadow. Only the two exposed faces exist when idle. */
 .leaf{position:absolute;width:50%;height:100%;top:0;left:50%;transform-origin:0 50%;transform-style:preserve-3d;will-change:transform}
 .leaf.backward{left:0;transform-origin:100% 50%}.leaf>.page{width:100%;left:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:translateZ(.25px)}
@@ -118,7 +123,7 @@ button>*,.prop,.boards,#lift,#nib,.access{pointer-events:none}img{-webkit-user-d
 /* A real printed title and its plate are the two handles. No new badge. */
 .chapter-title button{display:block;line-height:inherit;font-family:inherit;font-size:inherit;letter-spacing:inherit;max-width:100%}
 button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin:51% 58%;transition:transform .45s var(--curve)}
-@media(hover:hover){.frontis:has([data-unfold]:hover) .plate{transform:translateY(-.42cqw) rotate(-1.25deg) scale(1.022)}}
+.frontis:has([data-unfold]:is(:where(html:not([data-hand=touch])) :hover,[data-contact])) .plate{transform:translateY(-.42cqw) rotate(-1.25deg) scale(1.022)}
 [data-unfold]:focus-visible{outline-offset:.45cqw}
 #reader.fetching [data-unfold]{cursor:progress}
 
@@ -132,29 +137,29 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
 .wordmark{font:800 italic clamp(23px,1.88vw,34px)/1 var(--sans);letter-spacing:-.078em;transform:skewX(-9deg);padding:0 2px 0 0;min-height:38px;font-synthesis:weight}
 .wordmark svg{width:.98em;height:1.08em;margin-right:.19em;transform:skewX(9deg)}.wordmark span{margin-left:1px}
 .tools{gap:clamp(19px,2.55vw,47px)}.tool,.extra button{font:670 clamp(13px,.96vw,17px)/1.15 var(--sans);letter-spacing:-.023em;gap:.65em;min-height:39px;white-space:nowrap}
-.tool svg{width:1.26em;height:1.26em;stroke-width:1.85;transition:transform .4s var(--curve)}#switch:hover svg{transform:rotate(180deg)}.tool:hover,.extra button:hover{text-decoration:underline;text-underline-offset:.28em}
+.tool svg{width:1.26em;height:1.26em;stroke-width:1.85;transition:transform .4s var(--curve)}#switch:is(:where(html:not([data-hand=touch])) :hover,[data-contact]) svg{transform:rotate(180deg)}.tool:is(:where(html:not([data-hand=touch])) :hover,[data-contact]),.extra button:is(:where(html:not([data-hand=touch])) :hover,[data-contact]){text-decoration:underline;text-underline-offset:.28em}
 .colophon{display:flex;flex-direction:column;align-items:flex-start;font:580 clamp(12px,.92vw,17px)/1.45 var(--sans);letter-spacing:-.018em}
 #volume{font-weight:760}#edition{color:#545450}.extra{gap:clamp(15px,1.65vw,36px)}.extra button{font-size:clamp(12px,.9vw,17px);font-weight:615}.extra svg{width:1.1em;height:1.1em}.shut #to-cover{display:none}
 #open-book{position:absolute;left:50%;transform:translateX(-50%);font-size:clamp(14px,1vw,17px);background:#171816;color:#f6f5ee;border-radius:99px;border:1px solid #0505054a;box-shadow:0 1px 1px #0002,0 3px 9px #0001,inset 0 1px 1px #ffffff24;letter-spacing:-.025em;height:clamp(45px,5.45svh,63px);font-weight:650;padding:0 1.82em;white-space:nowrap;transition:transform .26s var(--curve),background .2s}
-#open-book:hover{transform:translate(-50%,-2px);background:#020302}
+#open-book:is(:where(html:not([data-hand=touch])) :hover,[data-contact]){transform:translate(-50%,-2px);background:#020302}
 #open-book:focus-visible{outline-color:#878782}
 .paper-dialog{--paper:#f6f5ef;--line:#24241c32;margin:auto;position:fixed;inset:0;color:var(--ink);background:var(--paper);border:0;padding:0;max-width:min(92vw,730px);width:100%;max-height:min(87dvh,1100px);box-shadow:0 1px 2px #0003,0 8px 22px #0505032b,8px 24px 90px #08080245;overflow:hidden;border-radius:3px;font-size:clamp(14px,1vw,17px);font-weight:515;line-height:1.58;-webkit-user-select:text;user-select:text;overscroll-behavior:contain}
 .paper-dialog[open]{display:flex;flex-direction:column}.paper-dialog::backdrop{background:#14140f54}.paper-dialog:after{opacity:.051}
 .dialog-mast{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);min-height:56px;padding:8px 24px;gap:18px;flex:none;font-weight:660;font-size:.91em}
-.x{width:38px;height:38px;flex:none;border-radius:100%;margin-right:-8px}.x:hover{background:#0001}.x svg{width:19px;height:19px}
+.x{width:38px;height:38px;flex:none;border-radius:100%;margin-right:-8px}.x:is(:where(html:not([data-hand=touch])) :hover,[data-contact]){background:#0001}.x svg{width:19px;height:19px}
 #directory{max-width:min(415px,92vw);inset:calc(var(--top) + 50px) max(var(--edge),env(safe-area-inset-right)) auto auto;margin:0;max-height:calc(100dvh - var(--top) - 70px);border-radius:4px;box-shadow:0 1px 1px #0002,1px 12px 60px #0b0b083b}
 #directory::backdrop{background:rgba(22,22,19,.18)}
 #directory .dialog-mast{padding:16px 23px 12px}#directory-heading{font:400 28px/1.15 var(--serif);letter-spacing:-.051em}
 #directory-list{overflow:auto;overscroll-behavior:contain}
 #directory-list button{width:100%;display:grid;grid-template-columns:2.28em 1fr;align-items:center;gap:6px;font-weight:620;font-size:clamp(13px,1.03vw,17px);letter-spacing:-.021em;line-height:1.3;padding:.32em 12px;min-height:clamp(34px,5.3dvh,53px)}
-#directory-list button.new-part{border-top:1px solid var(--line);margin-top:6px;padding-top:8px}#directory-list button:hover{background:#1717110b}#directory-list button[aria-current]{color:var(--paper);background:var(--ink)}
+#directory-list button.new-part{border-top:1px solid var(--line);margin-top:6px;padding-top:8px}#directory-list button:is(:where(html:not([data-hand=touch])) :hover,[data-contact]){background:#1717110b}#directory-list button[aria-current]{color:var(--paper);background:var(--ink)}
 .toc-no{font:500 .81em/1 var(--mono);opacity:.7}.toc-no svg{width:1.4em;height:1.4em}
 #leaflet.wide{max-width:min(94vw,1020px)}.note-body{padding:clamp(23px,3.05vw,50px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;min-height:0;overflow-wrap:anywhere}
 #note-title,.slip-heading{font:400 clamp(28px,3.06vw,52px)/1.17 var(--serif);letter-spacing:-.051em;text-wrap:balance;margin-bottom:.56em}
 .note-body h3{font-size:.84em;font-weight:780;letter-spacing:.075em;text-transform:uppercase;margin:1.65em 0 .8em}.note-body p+p{margin-top:.55em}.note-body p{white-space:pre-line}
 #note-nav{display:flex;justify-content:space-between;gap:20px;padding:9px 24px;border-top:1px solid var(--line);flex:none;font-size:.9em}
 .paper-link,#note-back{min-height:36px;gap:10px;font-weight:725;line-height:1.35}#note-nav .paper-link+.paper-link{text-align:right}
-.paper-link:hover,#note-back:hover,.note-body summary:hover{text-decoration:underline;text-underline-offset:.23em}
+.paper-link:is(:where(html:not([data-hand=touch])) :hover,[data-contact]),#note-back:is(:where(html:not([data-hand=touch])) :hover,[data-contact]),.note-body summary:is(:where(html:not([data-hand=touch])) :hover,[data-contact]){text-decoration:underline;text-underline-offset:.23em}
 .note-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(26px,3.3vw,64px)}.assignments h3{margin-top:0}.note-body details{border-top:1px solid var(--line)}
 .note-body summary{display:flex;justify-content:space-between;align-items:baseline;gap:12px;list-style:none;cursor:pointer;font-weight:700;line-height:1.35;padding:1em 0}
 .note-body summary::-webkit-details-marker{display:none}.note-body summary:after{content:'+';font:400 1.15em/1 var(--mono);flex:none}.note-body details[open] summary:after{content:'−'}
@@ -252,12 +257,20 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
 #lift .backward .lining{transform:none}
 #lift .lining .back-left{visibility:visible;width:101.2%;right:-.1%}
 @media(max-width:650px){#reader.turning #stand{transition:width .79s var(--curve),top .79s var(--curve)}}
+/* The source stays mounted; the underlay and the curl share #lift's book
+   coordinate system. No second clock (or full-screen blur) while held. */
+#reader.scrubbing #pages{opacity:0}
+#lift .turn-stock{position:absolute;inset:0;pointer-events:none}
+#reader.scrubbing.closing .boards .back-left{visibility:hidden}
+#reader.scrubbing :is(#stand,#binding,#binding-title,.set .prop,#nib,#pages,#bookmark,.fore-edge i){transition:none!important}
+#reader.scrubbing #lift .cast-light{filter:none;--shade:#130f0975,#211a1659 26%,#19120560 65%,#190e0521 88%,transparent}
+#reader.scrubbing #lift .cast-light.on-desk{--shade:#130f0938,#21190e21 49%,transparent}
 
 /* Only the fresh right face starts bare. Neither the lining of the cover nor
    the reverse of a forward turn needs to wait for the pen. */
 .paper.right.unprinted > *{visibility:hidden!important}
 .paper.right [data-ink="waiting"]:not(.page-foot){clip-path:inset(0 100% 0 0)}
-@media (hover:hover){#pages>.right.in-progress [data-turn]:hover .folio-label[data-ink=waiting]{clip-path:none}}
+@media (hover:hover){#pages>.right.in-progress [data-turn]:hover:where(html:not([data-hand=touch]) *) .folio-label[data-ink=waiting]{clip-path:none}}
 .paper .thread .full-thread{visibility:hidden}
 .paper .ink-loop[data-ink="waiting"]{visibility:hidden}
 .paper li.ruled-in::before{transform:scaleX(var(--ruled,0));transform-origin:0 50%}
@@ -275,7 +288,7 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
 
 /* Thin paper, short travel. No geometry changes and no permanent animation.
    Leave the original control in place where a child carries its print. */
-@media(any-hover:hover) and (any-pointer:fine) and (prefers-reduced-motion:no-preference){
+@media(prefers-reduced-motion:no-preference){
   html .quill-touch:not(.terminal){
     transition:translate .38s cubic-bezier(.18,.76,.18,1),rotate .42s var(--curve),scale .4s var(--curve),text-shadow .31s,background-color .22s,color .22s,transform .35s var(--curve);
     translate:var(--quill-x,0) var(--quill-y,0);rotate:var(--quill-r,0deg);scale:var(--quill-s,1);
@@ -283,15 +296,12 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
   html .quill-touch[data-touch]:not(.terminal){transition-duration:.22s,.25s,.27s,.23s,.19s,.19s,.29s}
   .quill-touch[data-touch]:is([data-touch=row],[data-touch=title],[data-touch=link],[data-touch=text]){text-shadow:0 1px .45px #1717130d,.6px 3px 5px #16161024}
   :is(.night,.ink-note) .quill-touch[data-touch],#directory-list [aria-current] .quill-touch[data-touch]{text-shadow:0 1px 1px #000b,.6px 4px 5px #0008,0 0 8px #fff2}
-  #pages .steps button:hover .stage-copy{transform:none}
-  #pages .steps button:hover .ordinal{box-shadow:0 2px 4px #16161324}
-  #pages .steps button:hover .actors{color:var(--print)}
   #pages .actors{transition:color .24s}
-  #pages .frontis:has([data-unfold]:hover) .plate-bay:hover .plate{transform:none}
-  #pages .frontis:has(.chapter-title :hover) .plate{transform:translateY(-.27cqw) rotate(-.72deg) scale(1.012)}
+  #pages .plate-bay:is(:where(html:not([data-hand=touch])) :hover,[data-contact]) .plate{transform:none}
+  #pages .frontis:has(.chapter-title :is(:where(html:not([data-hand=touch])) :hover,[data-contact])) .plate{transform:translateY(-.27cqw) rotate(-.72deg) scale(1.012)}
   #pages .frontis .chapter-title button{transform-origin:17% 63%}
   #pages .reference-list button>span:nth-child(2),#directory-list button>span:nth-child(2),#pages .stage-copy{transform-origin:left center}
-  #reader.quiet .quill-touch,#reader.quiet .frontis:has([data-unfold]:hover) .plate,#reader.quiet .steps .stage-copy{translate:none;rotate:none;scale:none;transform:none;text-shadow:none}
+  #reader.quiet .quill-touch,#reader.quiet .frontis:has([data-unfold]:is(:where(html:not([data-hand=touch])) :hover,[data-contact])) .plate,#reader.quiet .steps .stage-copy{translate:none;rotate:none;scale:none;transform:none;text-shadow:none}
   #reader.quiet ~ dialog .quill-touch{transition:none;transform:none;translate:none;rotate:none;scale:none;text-shadow:none}
   #lift .quill-touch{transition:none!important;translate:none;rotate:none;scale:none;text-shadow:none}
 }
@@ -326,7 +336,7 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
 #bookmark .ribbon:after{content:'';position:absolute;inset:0 10% 24%;border-inline:1px dashed #ffebbe2c}
 #reader.tug:not(.quiet,.turning) .ribbon{transform:translate(-50%,.02cqw) rotate(5deg) scaleY(1.18);background-position:0 18%,0 0,0 0}
 #reader.tug #bookmark:before{opacity:.65;transform:translate(-16%,.35cqw) rotate(-4deg) scale(1.16,1.12)}
-#reader:not(.quiet) #bookmark:active .ribbon{transform:translateX(-50%) rotate(1deg) scaleY(1.28);transition-duration:.1s}
+#reader:not(.quiet) #bookmark:is(:where(html:not([data-hand=touch])) :active,[data-contact]) .ribbon{transform:translateX(-50%) rotate(var(--swing,1deg)) scaleY(var(--pull,1.28));transition-duration:.1s}
 #reader.riffling .ribbon{animation:tail-release .56s var(--curve) both}
 @keyframes tail-release{0%{transform:translateX(-50%) rotate(4deg) scaleY(1.18)}36%{transform:translateX(-50%) rotate(-18deg) scaleY(.89)}64%{transform:translateX(-50%) rotate(6deg) scaleY(1.04)}100%{transform:translateX(-50%) rotate(-4deg)}}
 .fore-edge{position:absolute;bottom:0;left:.25%;right:.25%;height:6%;pointer-events:none;display:flex}
@@ -374,11 +384,13 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
 .register-line .start-page{font:400 1.62cqw/1.12 var(--serif);min-width:2.9cqw;text-align:right;font-variant-numeric:tabular-nums;letter-spacing:-.055em;padding-top:.22cqw}
 .register-line[aria-current]:before{content:'';position:absolute;left:-1.86cqw;top:50%;width:.9cqw;height:1.63cqw;transform:translateY(-48%) rotate(-5deg);background:var(--print);clip-path:polygon(0 0,100% 0,100% 100%,50% 73%,0 100%)}
 .register-mobile{display:none}
-@media(hover:hover) and (prefers-reduced-motion:no-preference){
- #reader:not(.quiet) .register-line:is(:hover,:focus-visible) .leaders:after{transform:scaleX(1)}
- #reader:not(.quiet) .register-line:is(:hover,:focus-visible) .rubric{transform:translateX(.44cqw)}
- #reader:not(.quiet) .register-line:is(:hover,:focus-visible) .start-page{transform:translateY(-.2cqw) rotate(-4deg) scale(1.12);transition-delay:.07s}
- #reader:not(.quiet) .proof-window:hover .proof-plate>*{transform:translateY(-.55cqw) rotate(-2.2deg) scale(1.038)}
+@media(prefers-reduced-motion:no-preference){
+#reader:not(.quiet) .register-line:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible){
+   & .leaders:after{transform:scaleX(1)}
+   & .rubric{transform:translateX(.44cqw)}
+   & .start-page{transform:translateY(-.2cqw) rotate(-4deg) scale(1.12);transition-delay:.07s}
+}
+ #reader:not(.quiet) .proof-window:is(:where(html:not([data-hand=touch])) :hover,[data-contact]) .proof-plate>*{transform:translateY(-.55cqw) rotate(-2.2deg) scale(1.038)}
 }
 @media(max-aspect-ratio:11/10),(max-width:760px) and (min-height:520px){
  #bookmark{--tail:4.72cqw;top:calc(100% - .04cqw)}.fore-edge{left:50%}
@@ -394,44 +406,44 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
 @media(prefers-reduced-motion:no-preference){
  #reader.shut:not(.quiet,.turning) #binding-title{pointer-events:auto}
  #binding-title span{display:inline-block;transform-origin:50% 84%;transition:transform .39s cubic-bezier(.15,.71,.23,1.22),text-shadow .36s var(--curve)}
- #binding-title:hover span{transition-duration:.25s}
+ #binding-title:is(:where(html:not([data-hand=touch])) :hover,[data-contact]) span{transition-duration:.25s}
  #reader.quiet #binding-title span{transform:none!important;text-shadow:none!important}
  #reader:not(.quiet) :is(.tool,.extra button,.result strong,.index-foot,.folio-label),#reader:not(.quiet)~#insert :is(.sheet-facts,.inset-switch){position:relative}
- #reader:not(.quiet) :is(.tool,.extra button,.page-foot button,.result strong):hover{text-decoration:none}
+ #reader:not(.quiet) :is(.tool,.extra button,.page-foot button):is(:where(html:not([data-hand=touch])) :hover,[data-contact]),#reader:not(.quiet) .result:is(:where(html:not([data-hand=touch])) :hover,[data-contact]) strong{text-decoration:none}
  #reader:not(.quiet) :is(.tool,.extra button,.result strong,.index-foot,.folio-label):after{content:'';position:absolute;pointer-events:none;inset:auto 0 -.12em;height:1px;background:currentColor;transform:scaleX(0);transform-origin:100% 0;transition:transform .32s cubic-bezier(.23,.77,.22,1)}
  #reader:not(.quiet) :is(.tool,.extra button):after{bottom:calc(50% - .9em)}
- #reader:not(.quiet) :is(.tool,.extra button,.index-foot):is(:hover,:focus-visible):after,#reader:not(.quiet) button:is(:hover,:focus-visible) :is(.result strong,.folio-label):after{transform:scaleX(1);transform-origin:0 0}
+ #reader:not(.quiet) :is(.tool,.extra button,.index-foot):is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible):after,#reader:not(.quiet) button:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible) :is(.result strong,.folio-label):after{transform:scaleX(1);transform-origin:0 0}
  #reader:not(.quiet) #open-book{overflow:hidden;isolation:isolate}
  #reader:not(.quiet)~#insert .inset-switch{overflow:hidden;isolation:isolate}
  #reader:not(.quiet) #open-book:before,#reader:not(.quiet)~#insert .inset-switch:before{content:'';position:absolute;inset:-5% -16%;z-index:-1;background:linear-gradient(111deg,transparent 29%,#ffffff15 43%,#ffffff38 50%,#ffffff15 54%,transparent 67%);transform:translateX(-100%);transition:transform .62s var(--curve);pointer-events:none}
- #reader:not(.quiet) #open-book:is(:hover,:focus-visible):before,#reader:not(.quiet)~#insert .inset-switch:is(:hover,:focus-visible):before{transform:translateX(100%)}
+ #reader:not(.quiet) #open-book:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible):before,#reader:not(.quiet)~#insert .inset-switch:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible):before{transform:translateX(100%)}
  #reader:not(.quiet) .jacket-art{transition:transform .87s cubic-bezier(.19,.77,.18,1),filter .6s}
- #reader:not(.quiet) #pages>.jacket:is(:hover,:focus-visible) .jacket-art{transform:translate(-50%,-51.35%) rotate(18deg) scale(1.038);filter:contrast(1.08) brightness(1.39)}
- #reader:not(.quiet) #pages>.jacket:active .jacket-art{transform:translate(-50%,-50%) rotate(14deg) scale(.988);transition-duration:.14s}
+ #reader:not(.quiet) #pages>.jacket:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible) .jacket-art{transform:translate(-50%,-51.35%) rotate(18deg) scale(1.038);filter:contrast(1.08) brightness(1.39)}
+ #reader:not(.quiet) #pages>.jacket:active:where(html:not([data-hand=touch]) *) .jacket-art{transform:translate(-50%,-50%) rotate(14deg) scale(.988);transition-duration:.14s}
  #reader:not(.quiet) .wordmark svg,#reader:not(.quiet) .extra svg,#reader:not(.quiet)~#directory .x svg,#reader:not(.quiet)~#insert .x svg{transition:transform .46s cubic-bezier(.24,.88,.29,1.25)}
- #reader:not(.quiet) .wordmark:is(:hover,:focus-visible) svg{transform:translate(-.12em,-.02em) skewX(-8deg) rotate(-8deg) scale(1.08)}
- #reader:not(.quiet) #directory-button:is(:hover,:focus-visible) svg{transform:perspective(3em) rotateY(-27deg) skewY(-10deg) scale(1.12)}
- #reader:not(.quiet) #to-cover:is(:hover,:focus-visible) svg{transform:perspective(3em) rotateY(40deg) rotate(-9deg) scale(1.17)}
- #reader:not(.quiet) #motion:is(:hover,:focus-visible) svg{transform:rotate(-12deg) scale(1.19)}
- #reader:not(.quiet)~:is(#directory,#insert) .x:is(:hover,:focus-visible) svg{transform:rotate(90deg) scale(.91)}
+ #reader:not(.quiet) .wordmark:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible) svg{transform:translate(-.12em,-.02em) skewX(-8deg) rotate(-8deg) scale(1.08)}
+ #reader:not(.quiet) #directory-button:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible) svg{transform:perspective(3em) rotateY(-27deg) skewY(-10deg) scale(1.12)}
+ #reader:not(.quiet) #to-cover:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible) svg{transform:perspective(3em) rotateY(40deg) rotate(-9deg) scale(1.17)}
+ #reader:not(.quiet) #motion:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible) svg{transform:rotate(-12deg) scale(1.19)}
+ #reader:not(.quiet)~:is(#directory,#insert) .x:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible) svg{transform:rotate(90deg) scale(.91)}
  #reader:not(.quiet) #pages .page-foot [data-turn]{position:relative}
  #reader:not(.quiet) #pages .page-foot [data-turn]:before{content:'';pointer-events:none;position:absolute;top:-.14cqw;right:-.84cqw;bottom:-.22cqw;width:3.7cqw;background:linear-gradient(133deg,transparent 48%,var(--hair) 71%,var(--veil) 79%);clip-path:polygon(100% 0,100% 100%,0 100%);transform:scale(0);transform-origin:100% 100%;transition:transform .35s var(--curve)}
  #reader:not(.quiet) #pages .left .page-foot [data-turn]:before{right:auto;left:-1.05cqw;scale:-1 1;transform-origin:center}
- #reader:not(.quiet) #pages .page-foot [data-turn]:is(:hover,:focus-visible):before{transform:scale(1)}
- #reader:not(.quiet) #pages .page-foot [data-turn]:hover .folio-label{display:inline-block;rotate:-4deg}
+ #reader:not(.quiet) #pages .page-foot [data-turn]:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible):before{transform:scale(1)}
+ #reader:not(.quiet) #pages .page-foot [data-turn]:is(:where(html:not([data-hand=touch])) :hover,[data-contact]) .folio-label{display:inline-block;rotate:-4deg}
  #reader:not(.quiet) #pages .plate-bay .guilloche g{transform-box:view-box;transform-origin:50% 50%;transition:rotate .88s cubic-bezier(.18,.76,.16,1)}
- #reader:not(.quiet) #pages .plate-bay:hover .guilloche g:nth-child(odd){rotate:32deg}
- #reader:not(.quiet) #pages .plate-bay:hover .guilloche g:nth-child(even){rotate:-48deg}
+ #reader:not(.quiet) #pages .plate-bay:is(:where(html:not([data-hand=touch])) :hover,[data-contact]) .guilloche g:nth-child(odd){rotate:32deg}
+ #reader:not(.quiet) #pages .plate-bay:is(:where(html:not([data-hand=touch])) :hover,[data-contact]) .guilloche g:nth-child(even){rotate:-48deg}
  #reader:not(.quiet)~#directory:not([data-pleat]) .toc-no{transition:transform .31s var(--curve),opacity .28s}
  #reader:not(.quiet)~#directory .toc-no{transform-origin:0 50%}
- #reader:not(.quiet)~#directory [data-jump]:is(:hover,:focus-visible) .toc-no{opacity:1;transform:translateX(.18em) scale(1.1)}
+ #reader:not(.quiet)~#directory [data-jump]:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible) .toc-no{opacity:1;transform:translateX(.18em) scale(1.1)}
  #reader:not(.quiet)~#insert .lg-row{position:relative}
  #reader:not(.quiet)~#insert .lg-row:before{content:'';position:absolute;inset:0 -.6cqw;pointer-events:none;background:linear-gradient(88deg,#43360e0d,#43360e04);transform:scaleX(0);transform-origin:0 0;transition:transform .46s var(--curve)}
- #reader:not(.quiet)~#insert:not([data-flight]) .lg-row:hover:before{transform:scaleX(1)}
+ #reader:not(.quiet)~#insert:not([data-flight]) .lg-row:is(:where(html:not([data-hand=touch])) :hover,[data-contact]):before{transform:scaleX(1)}
  #reader:not(.quiet)~#insert .lg-share,#reader:not(.quiet)~#insert .lg-figure{transition:transform .39s var(--curve);transform-origin:50% 56%}
- #reader:not(.quiet)~#insert:not([data-flight]) :is(.lg-row:hover .lg-share,.lg-stat:hover .lg-figure){transform:translateY(-.14em) rotate(-1deg) scale(1.04)}
+ #reader:not(.quiet)~#insert:not([data-flight]) :is(.lg-row:is(:where(html:not([data-hand=touch])) :hover,[data-contact]) .lg-share,.lg-stat:is(:where(html:not([data-hand=touch])) :hover,[data-contact]) .lg-figure){transform:translateY(-.14em) rotate(-1deg) scale(1.04)}
  #reader:not(.quiet)~#leaflet .unit-cost input{transition:box-shadow .24s,border-color .24s}
- #reader:not(.quiet)~#leaflet .unit-cost input:is(:focus,:hover){border-color:currentColor;box-shadow:0 3px 8px #241e101a,inset 0 1px 2px #221d0d17}
+ #reader:not(.quiet)~#leaflet .unit-cost input:is(:focus,:where(html:not([data-hand=touch])) :hover){border-color:currentColor;box-shadow:0 3px 8px #241e101a,inset 0 1px 2px #221d0d17}
 }
 #reader.quiet~dialog *,#reader.quiet~dialog *:before,#reader.quiet~dialog *:after{animation:none!important;transition:none!important}
 
@@ -457,7 +469,7 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
 /* The clickable rectangles never chase the pointer, even when the row
    follows the hand. Counter the translation, not the hover animation. */
 #pages:not([inert])>.right .actor{pointer-events:auto}
-#pages .stage-copy,#pages .steps button:hover .stage-copy{transform:none;rotate:none;scale:none}
+#pages .stage-copy{transform:none;rotate:none;scale:none}
 #pages .stage-copy.quill-touch .actors{
   translate:calc(0px - var(--quill-x,0px)) calc(0px - var(--quill-y,0px));
   transition:translate .38s cubic-bezier(.18,.76,.18,1);
@@ -499,35 +511,30 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
 }
 .paper .ordinal::after{opacity:.32;transform-origin:calc(100% - var(--wet-x,39%)) calc(100% - var(--wet-y,48%));transition-duration:.16s}
 #pages .paper :is(.steps,.reference-list) button .ordinal{background:transparent;box-shadow:none}
-#pages .paper :is(.steps,.reference-list) button:is(:hover,:focus-visible):not(:has([data-ink])) .ordinal{color:var(--paper)}
-#pages .paper button:is(:hover,:focus-visible):not(:has([data-ink])) .ordinal::before,
-#pages .paper button:is(:hover,:focus-visible):not(:has([data-ink])) .ordinal::after{
-  border-radius:50%;transform:scale(1) rotate(0);transition-duration:.35s,.32s;transition-timing-function:cubic-bezier(.32,.08,.16,1),ease;
+#pages .paper :is(.steps,.reference-list) button:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible):not(:has([data-ink])){
+  --wire:var(--print);--wash:var(--veil);--signal:1;
+  .ordinal{color:var(--paper)}
+  .ordinal::before,.ordinal::after{
+    border-radius:50%;transform:scale(1) rotate(0);transition-duration:.35s,.32s;transition-timing-function:cubic-bezier(.32,.08,.16,1),ease;
+  }
+  .ordinal::after{transition-duration:.21s}
 }
-#pages .paper button:is(:hover,:focus-visible):not(:has([data-ink])) .ordinal::after{transition-duration:.21s}
 
 /* The title lifts with touch.js; ink travels along the hand-off then
    reaches every member of a parallel phase on the same beat. */
-#pages .paper :is(.steps,.reference-list) button:is(:hover,:focus-visible):not(:has([data-ink])){
-  --wire:var(--print);--wash:var(--veil);--signal:1;
-}
 .actor-name{background:var(--wash,transparent);transition:color .14s,background-color .17s,border-color .18s}
 .mini-feed{position:absolute;inset:0;pointer-events:none;width:100%;height:100%;stroke-width:1.1;fill:none;stroke:var(--print);overflow:visible}
 .mini-feed path{stroke-dasharray:1;stroke-dashoffset:1;opacity:0}
-@media (hover:hover){
-  #pages .paper .actor:hover .actor-name{color:var(--paper);background:var(--print);transition-delay:0s}
-}
+#pages .paper .actor:is(:where(html:not([data-hand=touch])) :hover,[data-contact]) .actor-name{color:var(--paper);background:var(--print);transition-delay:0s}
 @media (prefers-reduced-motion:no-preference){
-  #reader:not(.quiet) #pages .steps button:is(:hover,:focus-visible):not(:has([data-ink])){
+  #reader:not(.quiet) #pages .steps button:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible):not(:has([data-ink])){
     --stamp:mini-impress;--pass:mini-pass;--join:mini-rail;--pulse:mini-pulse;--feed:mini-arrive;
   }
   .mini-feed path{animation:var(--feed,none) .24s var(--curve) .055s both}
   .actor-name{animation:var(--stamp,none) .34s var(--curve) calc(.085s + var(--beat) * 105ms)}
-  @media(hover:hover) and (pointer:fine){
-    #reader:not(.quiet) #pages .actor-name{transition-property:color,background-color,border-color,translate,box-shadow;transition-duration:.14s,.17s,.18s,.26s,.28s}
-    #reader:not(.quiet) #pages .actor:hover .actor-name{translate:0 -.09em;box-shadow:0 .16em .2em #18161029;transition-delay:0s}
-  }
-  .steps button:is(:hover,:focus-visible) .actor-name{transition-delay:calc(var(--beat) * 70ms)}
+  #reader:not(.quiet) #pages .actor-name{transition-property:color,background-color,border-color,translate,box-shadow;transition-duration:.14s,.17s,.18s,.26s,.28s}
+  #reader:not(.quiet) #pages .actor:is(:where(html:not([data-hand=touch])) :hover,[data-contact]) .actor-name{translate:0 -.09em;box-shadow:0 .16em .2em #18161029;transition-delay:0s}
+  .steps button:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible) .actor-name{transition-delay:calc(var(--beat) * 70ms)}
   .mini-phase + .mini-phase::before{transform-origin:left center;animation:var(--pass,none) .27s var(--curve) .14s}
   .mini-phase + .mini-phase::after{
     content:'';position:absolute;top:calc(50% - .16em);right:100%;width:.36em;height:.36em;
@@ -593,13 +600,13 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
 #leaflet .table-box :is(th,td):first-child{min-width:9.5em}
 #leaflet details .table-box table{min-width:57em}
 #leaflet .result-ref{display:block;text-align:left;font-weight:680;text-decoration:underline dotted;text-underline-offset:.21em;text-decoration-thickness:1px;text-decoration-color:var(--line)}
-#leaflet .result-ref:is(:hover,:focus-visible){text-decoration-style:solid;text-decoration-color:currentColor}
+#leaflet .result-ref:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible){text-decoration-style:solid;text-decoration-color:currentColor}
 #leaflet .result-ref:focus-visible{outline-offset:-1px}
 #leaflet .test-result summary{scroll-margin-top:.4em}
 #leaflet .table-box tbody tr:active{background-color:#695b3916}
 @media (any-hover:hover) and (any-pointer:fine){
-  #leaflet .table-box tbody tr:hover{background-color:#695b3910}
-  #leaflet .table-box :is(th,td):hover{background-color:#695b3910}
+  #leaflet .table-box tbody tr:hover:where(html:not([data-hand=touch]) *){background-color:#695b3910}
+  #leaflet .table-box :is(th,td):hover:where(html:not([data-hand=touch]) *){background-color:#695b3910}
 }
 @media (prefers-reduced-motion:no-preference){
   #reader:not(.quiet)~#leaflet summary:after{transition:background-size .2s var(--curve),rotate .26s var(--curve)}
@@ -608,7 +615,7 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
   #reader:not(.quiet)~#leaflet .table-box :is(th,td)>span{transition:translate .21s var(--curve),text-shadow .23s}
   #reader:not(.quiet)~#leaflet[open] .unit-cost output>span{animation:slip-sum .2s var(--curve) both}
   @media (any-hover:hover) and (any-pointer:fine){
-    #reader:not(.quiet)~#leaflet .table-box :is(th,td):hover>span{translate:0 -1.5px;text-shadow:.5px 3px 5px #261e0b2b}
+    #reader:not(.quiet)~#leaflet .table-box :is(th,td):hover:where(html:not([data-hand=touch]) *)>span{translate:0 -1.5px;text-shadow:.5px 3px 5px #261e0b2b}
   }
 }
 @keyframes slip-sum{from{opacity:.45;transform:translateY(3px)}}
@@ -631,7 +638,7 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
 #iris:focus-visible{outline:2px solid var(--ink);outline-offset:5px;box-shadow:0 0 0 3px #f5f3ed}
 #iris-compact{width:44px;height:44px;border-radius:50%}
 #iris-compact svg{width:22px;height:22px;stroke-width:1.7}
-#reader:not(.quiet) #iris-compact:is(:hover,:focus-visible) svg{transform:rotate(24deg)}
+#reader:not(.quiet) #iris-compact:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible) svg{transform:rotate(24deg)}
 #reader .extra #iris-compact:after{display:none}
 @media(max-width:650px){#reader.shut .dock #iris-compact{position:absolute;left:-5px}}
 @media(max-height:480px) and (min-aspect-ratio:11/10){#iris-compact{width:34px;height:32px}#iris-compact svg{width:19px;height:19px}}
@@ -653,8 +660,8 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
 .tear-hint span,.folio-mini{font:600 1.11em/1 var(--sans)}.folio-mini{margin-inline-start:.2em;font-size:.8em}
 @media(prefers-reduced-motion:no-preference){
  #reader:not(.quiet) .tear-hint span{transition:transform .4s var(--curve)}
- #reader:not(.quiet) .folio-source:is(:hover,:focus-within) .tear-hint span{transform:translate(.16em,-.16em)}
- #reader:not(.quiet) .folio-source:is(:hover,:focus-within) .tear-hint{border-color:currentColor}
+ #reader:not(.quiet) .folio-source:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:has([data-contact],:focus-visible)) .tear-hint span{transform:translate(.16em,-.16em)}
+ #reader:not(.quiet) .folio-source:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:has([data-contact],:focus-visible)) .tear-hint{border-color:currentColor}
 }
 /* Head and data use one collation grid. Small prints instead use three captioned figures below the name. */
 .note-body{container-type:inline-size;--rec-muted:var(--folio-muted,#626259);--rec-wash:var(--folio-wash,#292a190b)}
@@ -677,8 +684,8 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
 .ratings .test-result strong{font-size:1em;font-weight:760;letter-spacing:-.027em;overflow-wrap:break-word;hyphens:manual;text-wrap:pretty}
 .ratings .test-result .score,.ratings .test-result .elapsed,.ratings .test-result .api-rate{margin:0;min-width:0;max-width:none;font-size:.93em;font-weight:600;text-align:right;overflow-wrap:anywhere;text-wrap:pretty}
 .ratings .test-result .score{font-weight:780}.ratings .test-result summary [data-label]:before{display:none}
-.ratings .test-result summary:is(:hover,:focus-visible){text-decoration:none;background:var(--rec-wash)}
-.ratings .test-result summary:hover strong,.ratings .test-result[open] summary strong{text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:1px}
+.ratings .test-result summary:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible){text-decoration:none;background:var(--rec-wash)}
+.ratings .test-result summary:is(:where(html:not([data-hand=touch])) :hover,[data-contact]) strong,.ratings .test-result[open] summary strong{text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:1px}
 .ratings .test-result .basis{border-inline-start:2px solid currentColor;padding:.48em 1em;background:var(--rec-wash);line-height:1.48;font-size:.89em;margin:.35em 0 1em}
 .ratings .test-result:last-child{border-bottom:1px solid var(--line)}
 @container(max-width:595px){
@@ -740,7 +747,7 @@ html[data-theme="dark"][data-design="book"] {
     text-shadow: -.002em -.004em .003em #13120fc9, .002em .003em .003em #fff5da52,
         0 .012em .044em #1714083d;
   }
-  #reader:not(.quiet) #binding-title span:hover { color: var(--glint) }
+  #reader:not(.quiet) #binding-title span:hover:where(html:not([data-hand=touch]) *) { color: var(--glint) }
   .reel { filter: sepia(.14) brightness(.93) contrast(1.04) }
   .optic { filter: sepia(.1) brightness(1.1) }
   #nib { filter: drop-shadow(.4px 1.4px .7px #000c) drop-shadow(1px 5px 3px #0009) drop-shadow(4px 13px 10px #0007) }
@@ -793,10 +800,10 @@ html[data-theme="dark"][data-design="book"] {
     border-color: #e6cda585;
   }
   .jacket-art { filter: contrast(1.08) brightness(1.2) sepia(.32) }
-  #reader:not(.quiet) #pages > .jacket:is(:hover,:focus-visible) .jacket-art {
+  #reader:not(.quiet) #pages > .jacket:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible) .jacket-art {
     filter: contrast(1.07) brightness(1.43) sepia(.23);
   }
-  #pages > .jacket:is(:hover,:focus-visible) .jacket-imprint { color: var(--glint); border-color: var(--foil) }
+  #pages > .jacket:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible) .jacket-imprint { color: var(--glint); border-color: var(--foil) }
 
   /* Two stocks: a mineral-grey recto and the original black chapter paper.
      The broad light is below the print. A separate, narrow overlay bends
@@ -883,16 +890,16 @@ html[data-theme="dark"][data-design="book"] {
   #bookmark:focus-visible { outline-color: var(--foil) }
   .register-line .leaders { color: #e6d8bf8c }
   .register-line[aria-current]::before { background: var(--foil) }
-  .register-line:is(:hover,:focus-visible) .leaders::after { background: var(--foil) }
-  .register-line:is(:hover,:focus-visible), .paper .reference-list button:is(:hover,:focus-visible) > span:nth-child(2),
-  .paper .steps button:is(:hover,:focus-visible) strong, .paper .result:is(:hover,:focus-visible) strong,
-  .paper .page-foot button:is(:hover,:focus-visible), .chapter-title button:is(:hover,:focus-visible), .mini-title:is(:hover,:focus-visible) { color: var(--foil) }
-  #reader:not(.quiet) #pages .actor:hover .actor-name { box-shadow: 0 .1em .16em #05040588 }
+  .register-line:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible) .leaders::after { background: var(--foil) }
+  :is(.register-line,.paper .page-foot button,.chapter-title button,.mini-title):is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible),
+  .paper .reference-list button:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible) > span:nth-child(2),
+  .paper :is(.steps button,.result):is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible) strong { color: var(--foil) }
+  #reader:not(.quiet) #pages .actor:is(:where(html:not([data-hand=touch])) :hover,[data-contact]) .actor-name { box-shadow: 0 .1em .16em #05040588 }
 
   /* Table furniture and keyboard marks. */
   .mast, .dock { color: #eae3d5; text-shadow: 0 1px 2px #0007 }
   #edition { color: var(--folio-muted) }
-  .mast button:is(:hover,:focus-visible), .extra button:is(:hover,:focus-visible) { color: var(--glint) }
+  :is(.mast,.extra) button:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible) { color: var(--glint) }
   #open-book, .inset-switch, .inset-print {
     color: #211f1b;
     background: linear-gradient(165deg,#fff4df5c,transparent 61%,#ab8b5f20), #e9dcc5;
@@ -901,12 +908,12 @@ html[data-theme="dark"][data-design="book"] {
     text-shadow: none;
   }
   #open-book .folio-label { text-shadow: 0 1px #fffc }
-  #open-book:is(:hover,:focus-visible), .inset-switch:is(:hover,:focus-visible) { background: var(--glint) }
+  :is(#open-book,.inset-switch):is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible) { background: var(--glint) }
   #open-book:focus-visible, #insert .inset-switch:focus-visible { outline-color: var(--glint) }
   #reader:not(.quiet) #open-book::before, #reader:not(.quiet) ~ #insert .inset-switch::before {
     background: linear-gradient(111deg,transparent 29%,#fff9e134 43%,#fffef897 50%,#fff8de30 54%,transparent 67%);
   }
-  @media (any-hover:hover) and (any-pointer:fine) and (prefers-reduced-motion:no-preference) {
+  @media(prefers-reduced-motion:no-preference) {
     #reader:not(.quiet) .quill-touch[data-touch]:not(.plate),
     #reader:not(.quiet) ~ dialog .quill-touch[data-touch] { text-shadow: 0 1px .5px #0008, .5px 3px 5px #0006 }
     #reader:not(.quiet) ~ #directory [aria-current] .quill-touch[data-touch],
@@ -945,17 +952,17 @@ html[data-theme="dark"][data-design="book"] {
     background: linear-gradient(164deg,#ffe9c512,transparent 52%),
       linear-gradient(0deg,transparent 8%,#0004 26%,#ffe1ac21 26.5%,transparent 47%,#0003 73%,#ffefd322 73.5%,transparent 92%),var(--paper);
   }
-  #directory-list button:is(:hover,:focus-visible):not([aria-current]), .x:is(:hover,:focus-visible) { background: var(--folio-wash) }
+  #directory-list button:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible):not([aria-current]), .x:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible) { background: var(--folio-wash) }
   #directory-list button:focus-visible { outline-offset: -2px }
   #directory-list button[aria-current] { color: #25221d; background: #e7dac4 }
-  #directory-list button[aria-current]:is(:hover,:focus-visible) { background: var(--glint); outline-color: #866e4e }
+  #directory-list button[aria-current]:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible) { background: var(--glint); outline-color: #866e4e }
   .toc-no { opacity: .86 }
   .dialog-mast, .note-body h3, .lg-head, .insert-imprint { color: #e4d4ba }
   .paper-dialog :is(.assignment small, .row-index, .fact dt, #unit-basis),
   .sheet-guide, .insert-imprint > span:first-child { color: var(--folio-muted) }
   .assignment .task { color: #d8d3c9 }
-  .paper-dialog :is(.paper-link, summary, #note-back, .result-ref):is(:hover,:focus-visible),
-  .sheet-facts:is(:hover,:focus-visible), .x:is(:hover,:focus-visible) { color: var(--foil) }
+  .paper-dialog :is(.paper-link, summary, #note-back, .result-ref):is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible),
+  .sheet-facts:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible), .x:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:focus-visible) { color: var(--foil) }
   .note-body code { background: #11131662; color: #efe2c9 }
   .note-body, .table-box, #directory-list { scrollbar-color: #c6b69980 transparent }
   .share meter { background: #eadaba1f; color: var(--foil) }
@@ -966,8 +973,8 @@ html[data-theme="dark"][data-design="book"] {
   #leaflet .result-ref { text-decoration-color: #ead5b688 }
   #leaflet .table-box tbody tr:active { background-color: #ffeacd20 }
   @media (any-hover:hover) and (any-pointer:fine) {
-    #leaflet .table-box tbody tr:hover, #leaflet .table-box :is(th,td):hover { background-color: #ffeacc11 }
-    #reader:not(.quiet) ~ #leaflet .table-box :is(th,td):hover > span { text-shadow: .5px 3px 5px #0007 }
+    #leaflet .table-box tbody tr:hover:where(html:not([data-hand=touch]) *), #leaflet .table-box :is(th,td):hover:where(html:not([data-hand=touch]) *) { background-color: #ffeacc11 }
+    #reader:not(.quiet) ~ #leaflet .table-box :is(th,td):hover:where(html:not([data-hand=touch]) *) > span { text-shadow: .5px 3px 5px #0007 }
   }
 
   /* Torn leaf and its stub. No filters on canvas prints: the drawing engine
@@ -1014,7 +1021,7 @@ html[data-theme="dark"][data-design="book"] {
   .unit-cost input { color: var(--ink); background: #0c0d102e; border-color: #f3e4cb80; caret-color: var(--foil) }
   .unit-cost output > span { border-color: var(--folio-line) }
   .unit-cost output b { color: var(--foil) }
-  #reader:not(.quiet) ~ #leaflet .unit-cost input:is(:focus,:hover) { border-color: currentColor; box-shadow: 0 3px 8px #07070b55,inset 0 1px 2px #0005 }
+  #reader:not(.quiet) ~ #leaflet .unit-cost input:is(:focus,:where(html:not([data-hand=touch])) :hover) { border-color: currentColor; box-shadow: 0 3px 8px #07070b55,inset 0 1px 2px #0005 }
   .unit-cost:has(input[aria-invalid="true"]) output, .insert-warning { color: #ffb499 }
   #leaflet .unit-cost input[aria-invalid="true"] { color: #ffb499; border-color: currentColor }
 }
@@ -1080,3 +1087,139 @@ html[data-design="book"][data-theme="dark"] :is(
 ) {
   --book-cursor: var(--cursor-ink);
 }
+
+/* The table still fills the glass. UIKit and WebKit can both report the
+   same strip; reserve it once, on its physical side, even after rotation. */
+html[data-device="duo"] {
+  --duo-bar:var(--native-bar-width,0px);
+  --duo-l:max(env(safe-area-inset-left,0px),var(--native-safe-left,0px),var(--bar-l,0px));
+  --duo-r:max(env(safe-area-inset-right,0px),var(--native-safe-right,0px),var(--bar-r,0px));
+  --duo-t:max(env(safe-area-inset-top,0px),var(--native-safe-top,0px));
+  --duo-b:max(env(safe-area-inset-bottom,0px),var(--native-safe-bottom,0px));
+  --duo-w:calc(100vw - var(--duo-l) - var(--duo-r));
+  --duo-h:calc(100dvh - var(--duo-t) - var(--duo-b));
+  --edge:clamp(12px,2.15vw,22px);
+  --top:max(var(--duo-t),1.4dvh);
+  --bottom:max(var(--duo-b),1.8dvh);
+  --hit:44px;
+}
+html[data-device="duo"][data-bar-edge="left"] { --bar-l:var(--duo-bar) }
+html[data-device="duo"][data-bar-edge="right"] { --bar-r:var(--duo-bar) }
+
+/* One master binding, including the invisible left half in portrait.
+   The ribbon hangs between the dock controls, not behind a button. */
+html[data-device="duo"] #reader {
+  --ratio:1.53;
+  --sides:1;
+  --spine:0px;
+  --gap:clamp(6px,1.7dvh,16px);
+  --head:calc(var(--top) + var(--hit) + var(--gap));
+  --foot:calc(var(--bottom) + var(--hit) + 1.5 * var(--gap));
+  --height:calc(100dvh - var(--head) - var(--foot));
+  --width:calc(var(--duo-w) - 2 * var(--edge) - 2 * max(var(--spine),-1 * var(--spine)));
+  --cx:calc(var(--duo-l) + var(--duo-w) / 2);
+  --cy:calc(var(--head) + var(--height) / 2);
+  --size:min(var(--sides) * var(--width),var(--ratio) * var(--height));
+  --closed:translateY(calc(.11 * var(--height))) rotateZ(-5deg) rotateX(7deg) scale(.665) translateX(-25%);
+}
+html[data-device="duo"] #reader #stand {
+  top:var(--cy);left:calc(var(--cx) + var(--spine));width:var(--size);aspect-ratio:var(--ratio)
+}
+html[data-device="duo"] #reader.shut #stand { left:var(--cx) }
+html[data-device="duo"] #binding-title {
+  left:var(--cx);top:var(--head);font-size:min(calc(.267 * var(--duo-w)),calc(.248 * var(--height)))
+}
+html[data-device="duo"] #reader :is(.mast,.dock) {
+  left:calc(var(--duo-l) + var(--edge));right:calc(var(--duo-r) + var(--edge));
+  width:auto;padding:0;align-items:center;height:var(--hit);min-height:0
+}
+html[data-device="duo"] .mast { top:var(--top) }
+html[data-device="duo"] .dock { bottom:var(--bottom) }
+html[data-device="duo"] .tools { flex-direction:row;align-items:center;gap:clamp(12px,3vw,25px) }
+html[data-device="duo"] .mast button { min-height:var(--hit);min-width:var(--hit) }
+html[data-device="duo"] .wordmark { font-size:clamp(20px,3.4vw,25px) }
+html[data-device="duo"] .tool { font-size:clamp(12px,2vw,14px) }
+html[data-device="duo"] #reader .dock .colophon,
+html[data-device="duo"] .extra button span { display:none }
+html[data-device="duo"] .dock .extra { margin-left:auto;gap:2px }
+html[data-device="duo"] #reader .dock .extra button {
+  margin:0;width:var(--hit);height:var(--hit);font-size:16px
+}
+html[data-device="duo"] #reader .dock #to-cover,
+html[data-device="duo"] #reader.shut .dock #iris-compact { position:absolute;left:0 }
+html[data-device="duo"] #open-book { height:var(--hit);font-size:14px }
+html[data-device="duo"] #bookmark { height:var(--hit);--tail:clamp(25px,4.4cqw,39px) }
+
+/* Leave transform-origin and the writing/hover matrices to ink and props.
+   The open pen lies in the free part of the dock, tip clear of Close. */
+html[data-device="duo"] #reader #nib { width:min(27vw,31dvh) }
+html[data-device="duo"] #reader #nib:not(.writing,.poised) {
+  transform:translate(calc(var(--duo-l) + var(--edge) + 54px),calc(100dvh - var(--bottom) - 20px - 50%)) rotate(-4deg)
+}
+html[data-device="duo"] #reader.shut #nib:not(.writing,.poised) {
+  transform:translate(calc(var(--cx) + .21 * var(--duo-w)),calc(100dvh - var(--foot) - 50% - 10px)) rotate(-35deg)
+}
+html[data-device="duo"][data-pose$="landscape"] .optic { top:13%;right:calc(.26 * var(--duo-r) - 6.2vw) }
+html[data-device="duo"][data-pose="open-landscape"] .shut .optic { right:calc(var(--duo-r) - 6.2vw) }
+html[data-device="duo"][data-pose$="landscape"] .reel { left:calc(.36 * var(--duo-l) - 8.5vw) }
+
+html[data-device="duo"][data-pose$="portrait"] #reader {
+  --sides:2;--ratio:1.34;--open:translateX(-25%);
+  --closed:translateY(calc(.124 * var(--height))) rotateZ(-4.5deg) rotateX(7deg) scale(.69) translateX(-25%);
+}
+html[data-device="duo"][data-pose$="portrait"] #binding-title { font-size:calc(.274 * var(--duo-w)) }
+html[data-device="duo"][data-pose$="portrait"] #bookmark { left:84% }
+html[data-device="duo"][data-pose$="portrait"] #reader.shut #nib:not(.writing,.poised) {
+  transform:translate(calc(100vw - var(--duo-r) - var(--edge) - 28px),calc(100dvh - var(--foot) - 50%)) rotate(-82deg)
+}
+html[data-device="duo"][data-pose$="portrait"] .optic { top:35%;right:calc(-27vw + var(--duo-r) * .4) }
+html[data-device="duo"][data-pose="cover-portrait"] .reel { left:calc(-33vw + var(--duo-l) * .75) }
+html[data-device="duo"][data-pose="open-portrait"] #reader { --ratio:1.44;--edge:24px }
+html[data-device="duo"][data-pose="cover-landscape"] #reader { --edge:11px }
+html[data-device="duo"][data-pose="cover-landscape"] #bookmark { left:74%;--tail:22px }
+html[data-device="duo"][data-pose="cover-landscape"] .shut #bookmark { height:36px }
+html[data-device="duo"][data-pose="cover-landscape"] .steps .actors { font-size:1.7cqw }
+html[data-device="duo"][data-pose="cover-landscape"] .steps .stage-copy strong { font-size:2.22cqw }
+html[data-device="duo"][data-pose="cover-landscape"] .page-foot .mini-legend { font-size:1.43cqw }
+/* With the hinge raised, bring the gutter back towards the physical seam.
+   The width loses the same amount on the opposite side, never a second bar. */
+html[data-device="duo"][data-pose="open-landscape"] #reader {
+  --ratio:1.55;
+  --spine:clamp(-3 * var(--hinge-buffer,0px),(var(--duo-r) - var(--duo-l)) / 2,3 * var(--hinge-buffer,0px));
+}
+/* In a partial fold the seam crosses the tall panel horizontally. Keep
+   three rows on the upper half; the opening row can have two banks.
+   At zero buffer the caps disappear and normal flex sizing wins. */
+html[data-device="duo"][data-pose="open-portrait"] .steps {
+  --fold:clamp(0px,var(--hinge-buffer,0px),14px);
+  --above:calc(50dvh - var(--cy) + 50% - 1.65cqw - var(--fold));
+  --below:calc((100% - var(--above) - 2 * var(--fold)) / var(--rows,4));
+}
+html[data-device="duo"][data-pose="open-portrait"] [data-count="5"] { --rows:2 }
+html[data-device="duo"][data-pose="open-portrait"] [data-count="6"] { --rows:3 }
+html[data-device="duo"][data-pose="open-portrait"] .steps li { max-height:max(calc(100% - 50 * var(--fold)),var(--row,var(--below))) }
+html[data-device="duo"][data-pose="open-portrait"] .steps li:first-child { --row:calc(.38 * var(--above)) }
+html[data-device="duo"][data-pose="open-portrait"] .steps li:nth-child(2) { --row:calc(.255 * var(--above)) }
+html[data-device="duo"][data-pose="open-portrait"] .steps li:nth-child(3) { --row:calc(.365 * var(--above)) }
+html[data-device="duo"][data-pose="open-portrait"] .steps li:nth-child(4) { margin-top:calc(2 * var(--fold)) }
+html[data-device="duo"][data-pose="open-portrait"] .steps .stage-copy strong { font-size:calc(2.26cqw - .29 * var(--fold)) }
+html[data-device="duo"][data-pose="open-portrait"] .steps .actors { font-size:calc(1.8cqw - .25 * var(--fold)) }
+html[data-device="duo"][data-pose="open-portrait"] .steps .actors:not([data-size="1"],[data-size="2"]) { font-size:calc(1.63cqw - .21 * var(--fold)) }
+
+/* Keep the dialog backdrop and the tear-out canvas viewport-sized. The
+   shadow and the paper share the same centre, even for a leading bar. */
+html[data-device="duo"] #directory {
+  inset:calc(var(--top) + var(--hit) + 4px) calc(var(--duo-r) + var(--edge)) auto auto;
+  max-width:min(415px,calc(var(--duo-w) - 2 * var(--edge)));
+  max-height:calc(100dvh - var(--top) - var(--hit) - var(--bottom) - 10px)
+}
+html[data-device="duo"] #leaflet {
+  inset:var(--duo-t) var(--duo-r) var(--duo-b) var(--duo-l);
+  max-width:calc(var(--duo-w) - 2 * var(--edge));max-height:calc(var(--duo-h) - 22px)
+}
+html[data-device="duo"] #insert,
+html[data-device="duo"] #insert[data-view="folio"] {
+  --sheet-w:calc(var(--duo-w) - 2 * var(--edge));--sheet-h:calc(var(--duo-h) - 24px);
+  padding:var(--duo-t) var(--duo-r) var(--duo-b) var(--duo-l)
+}
+html[data-device="duo"] #insert .insert-shadow { inset:var(--duo-t) var(--duo-r) var(--duo-b) var(--duo-l) }
