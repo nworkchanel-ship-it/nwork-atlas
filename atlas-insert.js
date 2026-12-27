@@ -603,11 +603,16 @@ function imprintFace(page,isFlow=false){
     ctx.beginPath();ctx.ellipse(ellipse.cx.baseVal.value,ellipse.cy.baseVal.value,ellipse.rx.baseVal.value,ellipse.ry.baseVal.value,0,0,Math.PI*2);
     ctx.strokeStyle=ink;ctx.lineWidth=.47;ctx.stroke();ctx.restore();
   }
+  // Measuring a closed disclosure can still yield boxes for its hidden body.
+  // Keep the summary, but skip both the hidden words and hidden table rules.
+  const folded='details:not([open]) > :not(summary)';
   const clips=new Map();
   for(const region of page.querySelectorAll('.folio-panel,.folio-rail,.table-box')){
+    if(region.closest(folded))continue;
     const clip=local(region.getBoundingClientRect());clips.set(region,clip);
     ctx.save();ctx.beginPath();ctx.rect(clip.x,clip.y,clip.w,clip.h);ctx.clip();
     for(const e of region.querySelectorAll('.folio-tab,details,.score-key,.account-sum,tr')){
+      if(e.closest(folded))continue;
       const r=local(e.getBoundingClientRect());if(!r.w||!r.h||r.y>clip.y+clip.h||r.y+r.h<clip.y)continue;
       if(e.matches('.folio-tab[aria-selected=true]')){ctx.fillStyle=ink;ctx.fillRect(r.x,r.y+2,r.w,Math.max(1,r.h-4));}
       else{ctx.fillStyle=night?'#555754':'#c9c7bf';ctx.fillRect(r.x,r.y,r.w,.72);}
@@ -651,7 +656,7 @@ function imprintFace(page,isFlow=false){
   const walker=document.createTreeWalker(page,NodeFilter.SHOW_TEXT);const range=document.createRange();
   while(walker.nextNode()){
     const token=walker.currentNode,owner=token.parentElement;
-    if(!token.nodeValue.trim()||owner.closest('svg,.terminals,[hidden],.access')||!owner.getClientRects().length)continue;
+    if(!token.nodeValue.trim()||owner.closest(`svg,.terminals,[hidden],.access,${folded}`)||owner.matches('details:not([open])')||!owner.getClientRects().length)continue;
     const style=getComputedStyle(owner);if(style.visibility==='hidden')continue;
     const clip=clips.get(owner.closest('.folio-rail,.folio-panel'));
     if(clip){
@@ -1033,13 +1038,13 @@ function flatPress(){
 // the leaf is open, so the reader can compare tasks without losing an open result.
 function referenceFolio({route,index,body,foot,motion,entry}){
   const data=archive.data(),lab=route.id==='benchmark',budget=data.costs;
-  const items=lab?data.tests:[...budget.cases,{id:'rates',title:'Ставки и подписки'}];
+  const items=lab?data.sections:[...budget.cases,{id:'rates',title:'Ставки и подписки'}];
   const nodes=new Map(),positions=new Map();
   const label=i=>items[i].title, upper=items.length-1;
-  const count=i=>archive.numWord(items[i].rows.length,'замер','замера','замеров');
+  const choices=new Map();
   const series=lab?'Задачи':'Расчёты';
   const root=el('section','folio-layout');
-  let selected=-1,swipe,animation,after,swallowed=0;
+  let selected=-1,swipe,after,swallowed=0;
   const signal=new AbortController(),on=(target,type,fn,options={})=>target.addEventListener(type,fn,{...options,signal:signal.signal});
   $('insert-number').textContent='Раздел / '+pad(index);
   $('insert-kind').textContent=lab?'Лаборатория':'Бюджет';
@@ -1063,7 +1068,7 @@ function referenceFolio({route,index,body,foot,motion,entry}){
   const continuation=()=>slide.classList.toggle('continues',panel.scrollHeight-panel.scrollTop-panel.clientHeight>5);
   const resizeObserver=new ResizeObserver(continuation);
   on(panel,'scroll',continuation,{passive:true});
-  function stop(){animation?.cancel();after?.cancel();animation=after=null;}
+  function stop(){after?.cancel();after=null;}
   function orient(){
     const horizontal=getComputedStyle(rail).flexDirection==='row';
     rail.setAttribute('aria-orientation',horizontal?'horizontal':'vertical');
@@ -1077,10 +1082,12 @@ function referenceFolio({route,index,body,foot,motion,entry}){
   }
   function make(i){
     const item=items[i],rates=!lab&&item.id==='rates';
-    const heading=`<div class="folio-heading"><h3>${esc(item.title)}</h3><span>${esc(lab?count(i):budget.date)}</span></div>`;
-    const html=lab?archive.testPrint(item):rates?archive.ratesPrint(budget):archive.pricePrint(item,budget,true);
+    const heading=`<div class="folio-heading"><h3>${esc(item.title)}</h3><span>${esc(lab?archive.testCount(item):budget.date)}</span></div>`;
+    const html=lab?'':rates?archive.ratesPrint(budget):archive.pricePrint(item,budget,true);
     const print=el('section','folio-print note-body',heading+html);
-    if(lab&&item.summaryTable)archive.linkMeasurements(print,item,'folio-result-');
+    if(lab)archive.mountTest(print,item,entry,id=>{
+      choices.set(i,id);address();continuation();
+    });
     if(!lab&&!rates){
       const route=archive.routes.find(r=>chargeId(r)===item.id);
       if(route){
@@ -1124,10 +1131,8 @@ function referenceFolio({route,index,body,foot,motion,entry}){
     reveal(!initial);
     if(!initial){
       address();
-      if(motion()&&panel.animate){
-        const timing={duration:360,easing:'cubic-bezier(.18,.72,.23,1)'};
-        animation=panel.animate([{transform:`perspective(1300px) translateX(${direction*5}%) rotateY(${direction*-8}deg)`,opacity:.12},
-          {transform:'perspective(1300px) translateX(0) rotateY(0)',opacity:1}],timing);
+      if(motion()&&slide.animate){
+        const timing={duration:280,easing:'cubic-bezier(.18,.72,.23,1)'};
         after=slide.animate([{boxShadow:`inset ${direction*25}px 0 29px -20px #291b095e`},{boxShadow:'inset 0 0 0 transparent'}],timing);
       }
     }
@@ -1171,8 +1176,10 @@ function referenceFolio({route,index,body,foot,motion,entry}){
     last=e.timeStamp;dx+=e.deltaX*(e.deltaMode?18:1);
     if(!flick&&Math.abs(dx)>66){flick=true;select(selected+Math.sign(dx));}
   },{passive:false});
-  select(Math.max(0,items.findIndex(t=>t.id===entry)));
-  return {get key(){return items[selected].id;},resize(){stop();reveal();},
+  const initial=items.findIndex(t=>t.id===entry||t.parts?.some(p=>p.id===entry));
+  if(initial>=0)choices.set(initial,entry);
+  select(Math.max(0,initial));
+  return {get key(){return choices.get(selected)||items[selected].id;},resize(){stop();reveal();},
     stop,destroy(){stop();archive.finishNotes();signal.abort();resizeObserver.disconnect();nodes.clear();}};
 }
 

@@ -109,7 +109,7 @@ function workflow(route,index){
 }
 function appendix(r,index){
   let items=[];
-  if(r.id==='benchmark')items=labData.tests.map((t,i)=>['test',i,t.title,numWord(t.rows.length,'замер','замера','замеров')]);
+  if(r.id==='benchmark')items=labData.sections.map((t,i)=>['test',i,t.title,testCount(t)]);
   if(r.id==='limits')items=[...labData.costs.cases.map((c,i)=>['price',i,c.title,'']),['rates',0,'Ставки и подписки','']];
   if(r.id==='canon')items=labData.rules.map((v,i)=>['rule',i,v.title,'']);
   if(r.id==='team')items=[...data.leads.map((v,i)=>['lead',i,v.role,people[v.person].name]),...data.launch.map((v,i)=>['launch',i,v.title,'']),['cast',0,'Все модели',String(Object.keys(people).length)]];
@@ -248,8 +248,21 @@ function testPrint(t){
     <div class="measure-guide"><b>${esc(t.metric)}</b><span>${t.rows.some(row=>row.measurement.kind==='equivalent')?'≈ расчёт по API':t.id==='images'?'За кадр или проход':'Без обращения к API'}</span></div>
     <div class="ratings${t.id==='video'?' paired':''}"><div class="score-key" aria-hidden="true"><span title="Место">№</span><span>Модель</span><span>Результат</span><span>Время</span><span>Цена API</span></div>${rows}</div>`;
 }
+function testCount(t){
+  return t.parts?numWord(t.parts.length,'тест','теста','тестов'):numWord(t.rows.length,'замер','замера','замеров');
+}
+function mountTest(host,section,entry,onChange){
+  const results=el('div','test-content');
+  Atlas.testSwitch(host,section,(test,changed)=>{
+    if(changed)noteSlips.finish();
+    results.innerHTML=testPrint(test);
+    if(test.summaryTable)linkMeasurements(results,test,onChange?'folio-result-':'test-result-');
+    if(changed)onChange?.(test.id);
+  },entry);
+  host.append(results);
+}
 function testNote(t,origin){
-  displayNote(`Тесты моделей / ${labData.date}`,h2(t.title)+testPrint(t),{origin,wide:true,mount:t.summaryTable?host=>linkMeasurements(host,t):null});
+  displayNote(`Тесты моделей / ${labData.date}`,h2(t.title),{origin,wide:true,mount:host=>mountTest(host,t)});
 }
 function pricePrint(item,budget,large=false){
   const pools=budget.pools, tokens=item.tokens?facts('Объём',item.tokens):'';
@@ -289,7 +302,7 @@ let previousPrice=null;
 function openEntry(type,i){
   const tag=chapters[current].title;
   const origin=pages.querySelector(`[data-entry="${CSS.escape(type)}"][data-index="${i}"]`);
-  if(type==='test')testNote(labData.tests[i],origin);
+  if(type==='test')testNote(labData.sections[i],origin);
   else if(type==='price')priceNote(labData.costs.cases[i],false,null,origin);
   else if(type==='rates'){if(!leaflet.open)previousPrice=null;ratesNote(origin);}
   else if(type==='rule'){
@@ -1740,13 +1753,13 @@ const noteSlips=(()=>{
       if(!match)play(title,lettering);
       if(headline)play(headline,printing);
       play(fold,[{opacity:1},{offset:.56,opacity:1},{offset:.79,opacity:0},{opacity:0}]);
-      // The printing reaches the score column a beat after the model name.
+      // Keep the stagger, but finish the last score as the fold clears (.79).
       // Animate only the ink, never the summary's input rectangle.
       if(!noteBody.scrollTop){
         const scores=noteBody.querySelectorAll('.test-result .score,.share meter');
         for(let i=0;i<Math.min(8,scores.length);i++)play(scores[i],[
-          {opacity:0,transform:'translateX(-8px)'},{offset:.52+i*.028,opacity:0,transform:'translateX(-8px)'},
-          {offset:.8+i*.028,opacity:1,transform:'translateX(0)'},{opacity:1,transform:'translateX(0)'}
+          {opacity:0,transform:'translateX(-8px)'},{offset:.52+i*.01,opacity:0,transform:'translateX(-8px)'},
+          {offset:.72+i*.01,opacity:1,transform:'translateX(0)'},{opacity:1,transform:'translateX(0)'}
         ]);
       }
       play(layer(base,'slip-wash'),[{opacity:0},{offset:.7,opacity:1},{opacity:1}]);
@@ -2175,7 +2188,7 @@ async function unfold(view='scheme',instant=false,step=''){
     const factory=await Atlas.getInsert();
     if(sheetRequest!==ticket||route!==chapters[current])return;
     if(!loose)loose=factory({$,el,esc,svg,pad,reader,pages,insert,people,chargeId,titleOf,stopMotion,stageNote,priceNote,closeNote,leaflet,address,gestures,
-      costs:async()=>tariff||=await Atlas.costs(),archive:{data:()=>labData,routes,testPrint,pricePrint,ratesPrint,linkMeasurements,numWord,finishNotes:noteSlips.finish}});
+      costs:async()=>tariff||=await Atlas.costs(),archive:{data:()=>labData,routes,mountTest,testCount,pricePrint,ratesPrint,finishNotes:noteSlips.finish}});
     await loose.show(route,current,view,instant,step);
     if(!folio&&step&&sheetRequest===ticket){const ix=route.stages.findIndex(s=>s.id===step);if(ix>=0)stageNote(ix);}
   }catch(err){

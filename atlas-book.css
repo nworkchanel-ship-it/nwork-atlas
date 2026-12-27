@@ -666,6 +666,9 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
 }
 /* Head and data use one collation grid. Small prints instead use three captioned figures below the name. */
 .note-body{container-type:inline-size;--rec-muted:var(--folio-muted,#626259);--rec-wash:var(--folio-wash,#292a190b)}
+/* Let the opening margin scroll away, not sit above the sticky key. */
+#note-body:has(.ratings){padding-top:0;scroll-padding-top:3.25em}
+#note-body:has(.ratings)::before{content:"";display:block;padding-bottom:inherit}
 .measure-guide,.stand-label,.score-key,.ratings .test-result summary{font-variant-numeric:tabular-nums}
 .measure-guide{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25em .75em;justify-content:space-between;padding:1.1em 0 .85em;font-size:.89em;line-height:1.36}
 .measure-guide b{font-weight:770;letter-spacing:-.012em}.measure-guide span{font-size:.94em;color:var(--rec-muted)}
@@ -690,7 +693,8 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
 .ratings .test-result .basis{border-inline-start:2px solid currentColor;padding:.48em 1em;background:var(--rec-wash);line-height:1.48;font-size:.89em;margin:.35em 0 1em}
 .ratings .test-result:last-child{border-bottom:1px solid var(--line)}
 @container(max-width:595px){
- .ratings .score-key{display:none}.ratings .score-key+.test-result{border-top:1px solid var(--line)}.ratings .test-result>summary,.ratings .test-result[open]>summary{grid-template-columns:2em 1fr 1fr 1fr 1.05em;gap:.69em .55em;padding:.86em 0;align-items:baseline}
+ .ratings .score-key{grid-template-columns:2em 1fr;column-gap:.55em}.score-key>span:nth-child(n+3){display:none}
+ .ratings .test-result>summary,.ratings .test-result[open]>summary{grid-template-columns:2em 1fr 1fr 1fr 1.05em;gap:.69em .55em;padding:.86em 0;align-items:baseline}
  .ratings .test-result .row-index{grid-area:1/1}.ratings .test-result strong{grid-area:1/2/2/5;font-size:1.03em}.ratings .test-result>summary:after{grid-area:1/5}
  .ratings .test-result .score{grid-area:2/1/3/3;text-align:left}.ratings .test-result .elapsed{grid-area:2/3;text-align:center}.ratings .test-result .api-rate{grid-area:2/4/3/6}
  .ratings .test-result summary [data-label]:before{content:attr(data-label);display:block;color:var(--rec-muted);text-transform:uppercase;font:720 10px/1.3 var(--sans);letter-spacing:.052em;margin-bottom:.24em}
@@ -1224,3 +1228,11 @@ html[data-device="duo"] #insert[data-view="folio"] {
   padding:var(--duo-t) var(--duo-r) var(--duo-b) var(--duo-l)
 }
 html[data-device="duo"] #insert .insert-shadow { inset:var(--duo-t) var(--duo-r) var(--duo-b) var(--duo-l) }
+/* Second-level navigation. The active underline stays put when the text changes. */
+.test-switch{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 clamp(12px,2.1vw,30px);margin:0 0 1em;border-bottom:1px solid var(--line,#918f83)}
+.test-switch button{padding:.6em 0;min-height:42px;margin:0 0 -1px;border-bottom:3px solid transparent;font-size:clamp(13px,1em,17px);line-height:1.25;font-weight:650;letter-spacing:-.02em;color:inherit;cursor:pointer}
+.test-switch button[aria-pressed=true]{border-color:currentColor}
+.test-switch button[aria-pressed=false]:not(:hover){opacity:.72}
+.test-switch button:focus-visible{outline:2px dashed currentColor;outline-offset:2px}
+.specimen .test-switch{column-gap:12px;font-size:14px}
+.specimen .test-switch button[aria-pressed=true]{color:var(--test-ink)}

@@ -13,7 +13,7 @@
 <style>html{background:#eeede9}html[data-design=classic]{background:#e9e6dc}html[data-design=book][data-theme=dark]{background:#17191b;color:#ede9dd;color-scheme:dark}#retry{font:16px system-ui;position:fixed;inset:30% 12%;text-align:center}#retry button{font:inherit;padding:9px 16px;background:#191918;color:white;border-radius:24px;border:none;cursor:pointer}</style>
 <script>// One document owns one renderer. Navigation frees the other view, including GL contexts.
 window.Atlas = (() => {
-  const files = {"classic":{"css":"atlas-classic.css?v=bba16da03930","js":"atlas-classic.js?v=c7d906d6eaf6","fonts":["atlas-media/classic/display-latin.woff2?v=54964684c2ac","atlas-media/classic/display-cyrillic.woff2?v=bc1c595ea09d"]},"book":{"css":"atlas-book.css?v=2b9eb3cefda5","js":"atlas-book.js?v=f15cc2512e82","fonts":["atlas-media/book/art/prata.woff2?v=e995ec99898a","atlas-media/book/art/manrope.woff2?v=86a5daae419c"],"cover":"atlas-media/book/art/loop.webp?v=7d32095685f4"},"insert":{"css":"atlas-insert.css?v=c5ce41e07296","js":"atlas-insert.js?v=e98b49405131"},"workflows":"atlas-data/workflows.json?v=158e7b33e524","costs":"atlas-data/costs.json?v=5828820e8872","lab":"atlas-data/lab.json?v=8fab6279b652"};
+  const files = {"classic":{"css":"atlas-classic.css?v=5b6bb3e82d1b","js":"atlas-classic.js?v=421828be93a1","fonts":["atlas-media/classic/display-latin.woff2?v=54964684c2ac","atlas-media/classic/display-cyrillic.woff2?v=bc1c595ea09d"]},"book":{"css":"atlas-book.css?v=d22dc2750e42","js":"atlas-book.js?v=f08f53edb259","fonts":["atlas-media/book/art/prata.woff2?v=e995ec99898a","atlas-media/book/art/manrope.woff2?v=86a5daae419c"],"cover":"atlas-media/book/art/loop.webp?v=7d32095685f4"},"insert":{"css":"atlas-insert.css?v=e7a4f6e3ecc8","js":"atlas-insert.js?v=3a0af99ff4ca"},"workflows":"atlas-data/workflows.json?v=158e7b33e524","costs":"atlas-data/costs.json?v=5828820e8872","lab":"atlas-data/lab.json?v=74eec382a5d4"};
   const here = new URL(location.href), query = here.searchParams, hash = here.hash.slice(1);
   const key = 'nwork:design:v1', byId = id => document.getElementById(id);
   let saved = ''; try { saved = localStorage.getItem(key); } catch {}
@@ -134,12 +134,52 @@ window.Atlas = (() => {
       document.head.append(el);
     });
   }
+  // Navigation is shared by the book, the tear-out and the classic contact sheet.
+  // Keep the original tests intact: links, artwork and measurements use their IDs.
+  function indexTests(data){
+    const sections=[], owners=new Map(), tests=new Map(data.tests.map(t=>[t.id,t]));
+    for(const group of data.testGroups||[]){
+      const parts=Object.keys(group.members).map(id=>tests.get(id));
+      const section={...group,parts};
+      for(const part of parts)owners.set(part,section);
+    }
+    for(const test of data.tests){
+      const section=owners.get(test)||test;
+      if(!sections.includes(section))sections.push(section);
+    }
+    return {...data,sections};
+  }
+  function testSwitch(host,section,render,entry){
+    if(!section.parts)return render(section,false);
+    const bar=document.createElement('div');bar.className='test-switch';
+    bar.setAttribute('role','group');bar.setAttribute('aria-label',section.title);
+    let active;
+    function choose(i){
+      if(active===i)return;
+      const changed=active!==undefined;active=i;
+      buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));
+      render(section.parts[i],changed);
+    }
+    const buttons=section.parts.map((t,i)=>{
+      const b=document.createElement('button');b.type='button';b.dataset.subtest=t.id;
+      b.textContent=section.members[t.id];
+      b.onclick=()=>{b.focus({preventScroll:true});choose(i);};
+      b.onkeydown=e=>{
+        if(e.altKey||e.metaKey||e.ctrlKey)return;
+        const n=buttons.length,j={ArrowLeft:(i+n-1)%n,ArrowRight:(i+1)%n,Home:0,End:n-1}[e.key];
+        if(j===undefined)return;
+        e.preventDefault();choose(j);buttons[j].focus({preventScroll:true});
+      };
+      bar.append(b);return b;
+    });
+    host.append(bar);choose(Math.max(0,section.parts.findIndex(t=>t.id===entry)));
+  }
   let pendingLab, pendingCosts, ready;
   const costs = () => pendingCosts ||= (files ? fetchJSON(files.costs) : lab().then(l=>l.costs))
     .catch(e => {pendingCosts=null;throw e;});
   const lab = () => pendingLab ||= (files ? Promise.all([fetchJSON(files.lab),costs()]).then(([archive,budget])=>({...archive,costs:budget}))
     : Promise.resolve(JSON.parse(byId('lab-local').textContent)))
-    .catch(e => {pendingLab=null;throw e;});
+    .then(indexTests).catch(e => {pendingLab=null;throw e;});
   if (files) {
     const pack = files[mode];
     const style=link('stylesheet',pack.css); style.id='atlas-style';
@@ -236,7 +276,7 @@ window.Atlas = (() => {
       reason:({actual:'Списание',equivalent:'Эквивалент API',subscription:'По подписке',local:'Без API',mixed:'Разные условия',unavailable:'Цена не зафиксирована'})[m.kind],
       basis:m.basis};
   }
-  return {start,lab,costs,getInsert,switchTo,mode,measure,haptic,notifyTheme,notifyState,
+  return {start,lab,costs,getInsert,switchTo,mode,measure,testSwitch,haptic,notifyTheme,notifyState,
     applyViewport,captureState,canRefresh,bindReader:api=>{book=api;}};
 })();</script>
 </head>

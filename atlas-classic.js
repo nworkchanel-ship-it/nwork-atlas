@@ -2941,7 +2941,7 @@
       warmer.disconnect();
       const gallery=add(deck,'div','contact-proofs');
       gallery.setAttribute('aria-hidden','true');gallery.inert=true;
-      for(const item of items)add(gallery,'i','test-photo').dataset.art=item.id;
+      for(const item of items.flatMap(t=>t.parts||[t]))add(gallery,'i','test-photo').dataset.art=item.id;
     },{rootMargin:'65% 0px'});
     warmer.observe(deck);
     function move(step){select((index+step+items.length)%items.length);}
@@ -2983,7 +2983,7 @@
       sheets.forEach((sheet,n)=>{
         const {card,print,id,title}=sheet;
         const j=(i+n)%items.length;
-        print.dataset.art=items[j].id;id.textContent='№ '+number(j+1);title.textContent=items[j].title;
+        print.dataset.art=items[j].parts?.[0].id||items[j].id;id.textContent='№ '+number(j+1);title.textContent=items[j].title;
         if(prev!==-1&&!motion.matches){
           sheet.movement?.cancel();
           sheet.movement=card.animate([{scale:'.9',translate:(6*dir)+'% 4%',rotate:(dir*7)+'deg'},{scale:'1',translate:'0 0',rotate:'0deg'}],{duration:470+50*n,easing:'cubic-bezier(.13,.8,.18,1)'});
@@ -3157,19 +3157,29 @@
     const bench=add(tests,"div","frame lab-frame");
     const head=add(bench,"div","lab-heading");
     const type=add(head,'div','bench-type');
-    const tally=lab.tests.reduce((count,t)=>count+t.rows.length,0);
+    const tally=lab.tests.reduce((count,t)=>count+t.rows.filter(r=>!r.aggregate).length,0);
     const title=heading(type,'benchmark','Протокол NWORK  /  '+lab.date,'');
     title.replaceChildren(document.createTextNode('Тесты '));
     const second=add(title,'span','','моделей');add(second,'i','','.');
     const slash=vector('svg',{viewBox:'0 0 440 33','aria-hidden':'true',preserveAspectRatio:'none'},second);
     vector('path',{d:'M4 25 Q126 1 432 8 Q291 4 148 26 Q252 11 389 18',stroke:'currentColor','stroke-width':'6','stroke-linejoin':'round',fill:'none'},slash);
     const info=add(type,'div','bench-info');
-    add(info,'span','',lab.tests.length+' испытаний');add(info,'span','',tally+' замеров');
+    add(info,'span','',lab.sections.length+' разделов');add(info,'span','',tally+' замеров');
     const toBill=add(info,'a','','Расход связок');toBill.href='#limits';
-    picker(bench,lab.tests,"Выбрать испытание",(panel,test)=>{
+    picker(bench,lab.sections,"Выбрать испытание",(panel,section,i)=>{
       const specimen=add(panel,"div","specimen");
-      const name=add(specimen,'h3','assay-title',test.title);
-      add(name,'i','',number(lab.tests.indexOf(test)+1));
+      const name=add(specimen,'h3','assay-title',section.title);
+      add(name,'i','',number(i+1));
+      Atlas.testSwitch(specimen,section,(test,changed)=>{
+        if(changed){
+          specimen.querySelector('.method').remove();
+          specimen.parentNode.querySelectorAll('.summary-table-wrap,.score-sheet').forEach(el=>el.remove());
+          head.querySelector('.negative .test-photo').dataset.art=test.id;
+        }
+        renderAssay(specimen.parentNode,specimen,test);
+      });
+    },true);
+    function renderAssay(panel,specimen,test){
       const method=add(specimen,"div","method");
       add(method,"small","small","Как проверяли");add(method,"p","",test.protocol);
       if(test.summaryTable && test.summaryTable.columns && test.summaryTable.rows){
@@ -3211,7 +3221,7 @@
         const facts=add(body,"dl","fact-grid");
         for(const pair of row.facts){const fact=add(facts,"div");add(fact,"dt","",pair.label);add(fact,"dd","",pair.value);}
       }
-    },true);
+    }
 
     const cost=part("limits","Расход и лимиты","cost-thumb");
     const page=add(cost,"div","frame lab-frame");

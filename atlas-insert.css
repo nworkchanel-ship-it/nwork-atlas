@@ -285,7 +285,7 @@
 }
 @media(max-aspect-ratio:13/10),(max-width:1100px){#insert[data-view=folio]{--sheet-w:min(94vw,1280px);--sheet-h:90dvh}}
 @container(max-width:815px){
- .folio-panel{scroll-padding-top:.8em}
+ .folio-panel:not(:has(.ratings)){scroll-padding-top:.8em}
  .folio-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);font-size:clamp(14px,2.16cqw,17px)}
  .folio-rail{flex-direction:row;gap:0;max-width:100%;border-inline-end:0;border-block-end:1px solid var(--line);padding:0;scrollbar-width:none;overscroll-behavior-x:contain;scroll-snap-type:x proximity}
  .folio-rail::-webkit-scrollbar{display:none}
