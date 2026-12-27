@@ -3158,7 +3158,7 @@
     const head=add(bench,"div","lab-heading");
     const type=add(head,'div','bench-type');
     const tally=lab.tests.reduce((count,t)=>count+t.rows.filter(r=>!r.aggregate).length,0);
-    const title=heading(type,'benchmark','Протокол NWORK  /  '+lab.date,'');
+    const title=heading(type,'benchmark','Протокол NWORK','');
     title.replaceChildren(document.createTextNode('Тесты '));
     const second=add(title,'span','','моделей');add(second,'i','','.');
     const slash=vector('svg',{viewBox:'0 0 440 33','aria-hidden':'true',preserveAspectRatio:'none'},second);
@@ -3227,7 +3227,7 @@
     const page=add(cost,"div","frame lab-frame");
     const costHead=add(page,"div","cost-heading");
     const lead=add(costHead,"div");
-    heading(lead,"limits","Калибровка NWORK · "+lab.costs.date,"Расход связок");
+    heading(lead,"limits","Калибровка NWORK","Расход связок");
     add(lead,'p','lab-intro','В долларах показана оценка по API, а не счёт за выпуск. Проценты показывают, сколько лимита уходит за неделю или за пять часов.');
     const press=button(costHead,'Напечатать следующий расчёт','','press-print',()=>{
       const i=lab.costs.cases.findIndex(c=>c.id===get('quota-current').dataset.active);

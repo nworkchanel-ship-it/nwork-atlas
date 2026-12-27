@@ -88,8 +88,8 @@ html[data-hand=touch] #pages .paper{-webkit-user-select:none;user-select:none}
 .plate{mix-blend-mode:multiply;filter:grayscale(1) contrast(1.045)}.night .plate{mix-blend-mode:screen;filter:grayscale(1) contrast(1.05) invert(1)}
 .guilloche{stroke-width:.47;stroke-linecap:round}
 .abstract{font-size:clamp(12px,1.41cqw,23px);font-weight:540;line-height:1.44;max-width:98%;letter-spacing:-.019em;text-wrap:pretty}
-.result,.reference-date{margin-top:1.45cqw;display:flex;align-items:center;gap:.68cqw;font-size:clamp(11px,1.23cqw,20px);font-weight:540;line-height:1.35}
-.result span,.reference-date{color:var(--sub)}.result strong{font-weight:760}.result:is(:where(html:not([data-hand=touch])) :hover,[data-contact]) strong,.cost-link:is(:where(html:not([data-hand=touch])) :hover,[data-contact]){text-decoration:underline;text-underline-offset:.2em}
+.result{margin-top:1.45cqw;display:flex;align-items:center;gap:.68cqw;font-size:clamp(11px,1.23cqw,20px);font-weight:540;line-height:1.35}
+.result span{color:var(--sub)}.result strong{font-weight:760}.result:is(:where(html:not([data-hand=touch])) :hover,[data-contact]) strong,.cost-link:is(:where(html:not([data-hand=touch])) :hover,[data-contact]){text-decoration:underline;text-underline-offset:.2em}
 .route-map,.reference-list{position:relative;min-height:0;flex:1;margin-block:1cqw;display:flex;flex-direction:column}
 .steps,.reference-list{display:flex;flex-direction:column;list-style:none;counter-reset:line}
 .steps{flex:1;min-height:0;justify-content:space-evenly}
@@ -210,7 +210,7 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
 @media(max-height:640px) and (min-aspect-ratio: 11/10){
  :root{--top:7px;--bottom:10px;--edge:2.6vw}#reader{--size:min(88vw,115svh);--open:rotateX(1deg)}
  #stand{top:49.5%}#binding-title{top:11%;font-size:min(21vw,30svh)}.colophon,.extra button span{display:none}.dock{min-height:37px}.dock .extra{margin-left:auto}#open-book{font-size:12px;height:38px}.tools{gap:14px}.tool{font-size:12px}.wordmark{font-size:21px}
- .stage-copy strong,[data-count="7"] .stage-copy strong{font-size:1.9cqw}.actors{font-size:1.43cqw}.stage-copy{gap:.24cqw}.steps button{gap:1.16cqw}.ordinal{font-size:1.43cqw}.running,.page-foot,.reference-list small{font-size:1.18cqw}.abstract{font-size:1.53cqw}.reference-list button,.result,.reference-date{font-size:1.45cqw}.reference-list.canon button{font-size:1.45cqw}.chapter-title{font-size:5.32cqw}.paper-dialog{max-height:94dvh}.dialog-mast,#note-nav{min-height:38px;padding:3px 18px}
+ .stage-copy strong,[data-count="7"] .stage-copy strong{font-size:1.9cqw}.actors{font-size:1.43cqw}.stage-copy{gap:.24cqw}.steps button{gap:1.16cqw}.ordinal{font-size:1.43cqw}.running,.page-foot,.reference-list small{font-size:1.18cqw}.abstract{font-size:1.53cqw}.reference-list button,.result{font-size:1.45cqw}.reference-list.canon button{font-size:1.45cqw}.chapter-title{font-size:5.32cqw}.paper-dialog{max-height:94dvh}.dialog-mast,#note-nav{min-height:38px;padding:3px 18px}
 }
 @media(max-height:480px) and (min-aspect-ratio: 11/10){
  #reader{--size:min(82vw,116svh)}.mast{align-items:flex-start}.tools{align-items:flex-end;flex-direction:column;gap:0}.tool{font-size:11px;min-height:31px}.tool>span::first-letter{text-transform:uppercase}.switch-text{display:none}.extra button{width:30px}.wordmark{font-size:18px}.dock{bottom:4px;min-height:33px}.note-body{padding:18px 22px}.reference-list{margin-block:.52cqw}
@@ -656,14 +656,7 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
 }
 
 /* The engraved plate, blank paper and title share one action, except the page number. */
-.folio-source{cursor:pointer}.folio-front .reference-date{justify-content:space-between;align-self:stretch;flex-wrap:wrap;row-gap:.25em}
-.tear-hint{display:inline-flex;align-items:center;gap:.55em;font-weight:765;color:var(--print);border-bottom:1px solid var(--hair);padding-bottom:.08em}
-.tear-hint span,.folio-mini{font:600 1.11em/1 var(--sans)}.folio-mini{margin-inline-start:.2em;font-size:.8em}
-@media(prefers-reduced-motion:no-preference){
- #reader:not(.quiet) .tear-hint span{transition:transform .4s var(--curve)}
- #reader:not(.quiet) .folio-source:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:has([data-contact],:focus-visible)) .tear-hint span{transform:translate(.16em,-.16em)}
- #reader:not(.quiet) .folio-source:is(:where(html:not([data-hand=touch])) :hover,[data-contact],:has([data-contact],:focus-visible)) .tear-hint{border-color:currentColor}
-}
+.folio-source{cursor:pointer}
 /* Head and data use one collation grid. Small prints instead use three captioned figures below the name. */
 .note-body{container-type:inline-size;--rec-muted:var(--folio-muted,#626259);--rec-wash:var(--folio-wash,#292a190b)}
 /* Let the opening margin scroll away, not sit above the sticky key. */

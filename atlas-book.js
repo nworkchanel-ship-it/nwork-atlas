@@ -14,8 +14,8 @@ const el=(tag,cls,html='')=>{const node=document.createElement(tag);node.classNa
 const numWord=(count,one,two,many)=>`${count} ${count%100>=11&&count%100<=14?many:count%10===1?one:[2,3,4].includes(count%10)?two:many}`;
 const blank='&nbsp;';
 const backMatter=[
-  {id:'benchmark',title:'Тесты моделей',intro:'Оторви лист, чтобы сравнить модели по качеству, времени и цене. Справа можно открыть отдельный тест.',group:'Лаборатория'},
-  {id:'limits',title:'Расход и лимиты',intro:'Оторви лист, чтобы сравнить расходы за запуск и за неделю. Внутри - лимиты подписок, доплаты и ставки API.',group:'Лаборатория'},
+  {id:'benchmark',title:'Тесты моделей',group:'Лаборатория'},
+  {id:'limits',title:'Расход и лимиты',group:'Лаборатория'},
   {id:'canon',title:'Правила выпуска',intro:'От работы с исходниками до проверки готового выпуска. Открой нужное правило, чтобы прочитать его целиком.',group:'Редакция'},
   {id:'team',title:'Команда и запуск',intro:'Кто ведёт связку, кто собирает материал и из какого чата начать работу.',group:'Редакция'}
 ];
@@ -53,27 +53,26 @@ function engraving(idx){
   return `<svg class="guilloche" viewBox="0 0 192 166" aria-hidden="true"><g>${passes[0]}</g><g>${passes[1]}</g></svg>`;
 }
 const hasFolio=route=>route?.id==='benchmark'||route?.id==='limits';
-const folioOpener=route=>`data-unfold="folio" aria-label="Оторвать лист: ${esc(route.title)}" aria-haspopup="dialog" aria-controls="insert"`;
+const folioOpener=route=>`data-unfold="folio" aria-label="Открыть: ${esc(route.title)}" aria-haspopup="dialog" aria-controls="insert"`;
 function leftSide(route,index){
   const standard=!!route.stages,folio=hasFolio(route);
   const photo=prints[route.id];
-  let lead=route.intro;
+  let lead=route.intro||'';
   if(lead.length>174){
     const end=lead.search(/\.\s+[А-ЯA-Z]/u);
     if(end>=0)lead=lead.slice(0,end+1);
     if(lead.length>167)lead=lead.split(/\s*\((?:v\d|\d+[-–])|,\s*визуал\/графика/)[0].replace(/[.,;\s]+$/u,'')+'.';
   }
-  const action=standard?`<button class="result" data-about><span>На выходе</span><strong>${esc(route.output)}</strong></button>`:
-    `<div class="reference-date">${folio?`<span class="tear-hint">Оторвать лист <span aria-hidden="true">↗</span></span>`:''}Данные на ${esc(route.id==='team'?data.date:route.id==='limits'?labData.costs.date:labData.date)}</div>`;
+  const action=standard?`<button class="result" data-about><span>На выходе</span><strong>${esc(route.output)}</strong></button>`:'';
   const art=photo?`<img class="plate" alt="" src="${photo}" width="510" height="510" decoding="async">`:engraving(Math.max(0,index-routes.length-1));
   const opener=folio?folioOpener(route):`data-unfold aria-label="Открыть блок-схему: ${esc(titleOf(route))}" aria-haspopup="dialog" aria-controls="insert"`;
   const title=standard||folio?`<button ${opener}>${esc(titleOf(route))}</button>`:esc(titleOf(route));
   const image=standard?`<button class="plate-bay" ${opener} tabindex="-1">${art}</button>`:`<div class="plate-bay">${art}</div>`;
   return `${head(`${svg('mark')} NWORK`,`${standard?'Связка':'Раздел'} / ${pad(index)}`)}
-    <div class="frontis${folio?' folio-front':''}">
+    <div class="frontis">
       <h2 class="chapter-title ${titleOf(route).length>13?'long':''}">${title}</h2>
       ${image}
-      <p class="abstract">${esc(lead)}</p>
+      ${lead?`<p class="abstract">${esc(lead)}</p>`:''}
       ${action}
     </div>
     ${foot(index*2-1,esc(chapterGroup(route)))}`;
@@ -114,7 +113,7 @@ function appendix(r,index){
   if(r.id==='canon')items=labData.rules.map((v,i)=>['rule',i,v.title,'']);
   if(r.id==='team')items=[...data.leads.map((v,i)=>['lead',i,v.role,people[v.person].name]),...data.launch.map((v,i)=>['launch',i,v.title,'']),['cast',0,'Все модели',String(Object.keys(people).length)]];
   const list=items.map(([type,i,title,sub],j)=>`<li><button data-entry="${type}" data-index="${i}"><span class="ordinal">${pad(j+1)}</span><span>${esc(title)}</span>${sub?`<small>${esc(sub)}</small>`:''}</button></li>`).join('');
-  const label=hasFolio(r)?`<button class="mini-title" ${folioOpener(r)}>${esc(r.title)} <span class="folio-mini" aria-hidden="true">↗</span></button><span class="route-caption">${esc(r.title)}</span>`:esc(r.title);
+  const label=hasFolio(r)?`<button class="mini-title" ${folioOpener(r)}>${esc(r.title)}</button><span class="route-caption">${esc(r.title)}</span>`:esc(r.title);
   return `${head(label,pad(items.length))}<ol class="reference-list ${r.id}">${list}</ol>${foot(index*2,index===chapters.length-1?'На обложку':'Справочник')}`;
 }
 function compose(index){
@@ -1108,7 +1107,7 @@ function createGestures(){
 // pointer events only schedule work when the pointer actually moved.
 const fineHand=matchMedia('(any-hover: hover) and (any-pointer: fine)');
 const touchSelector=[
-  '#pages .paper button','#pages .abstract','#pages .reference-date','#pages .running > span',
+  '#pages .paper button','#pages .abstract','#pages .running > span',
   '#pages .page-foot > span','#pages .chapter-title:not(:has(button))','#pages div.plate-bay',
   '#reader .mast button','#reader .dock button','#reader .colophon > span',
   '#directory button','#directory-heading','#leaflet button','#leaflet summary',
@@ -2227,8 +2226,7 @@ function address(){
   document.title=(contentsOpen?'Оглавление · ':(stage?stage.name+' · ':'')+(current?titleAt(current)+' · ':''))+'Связки · NWORK';
 }
 function updateBar(){
-  const id=chapters[current]?.id,edition=contentsOpen?data.date:id==='benchmark'?labData.date:id==='limits'?labData.costs.date:data.date;
-  $('edition').textContent=contentsOpen||current?'Данные на '+edition:'Сценарии и код';
+  $('edition').hidden=contentsOpen||!!current;
   $('volume').textContent=contentsOpen?'Оглавление':current?titleAt(current):numWord(routes.length,'связка','связки','связок')+' NWORK';
   $('open-book').hidden=!!current||contentsOpen;
   $('spoken').textContent=contentsOpen?'Оглавление книги. '+numWord(chapters.length-1,'раздел','раздела','разделов'):current?`${titleAt(current)}, разворот ${current} из ${chapters.length-1}`:'Обложка книги «Связки»';
