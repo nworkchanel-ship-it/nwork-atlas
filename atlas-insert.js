@@ -30,12 +30,12 @@ function printCircuit(root,route){
       if(target>=0)returns.push({origin:i,target,text:branch.label});
     }
   }
-  const narrow=W<460&&H>W*.92,compact=H<350;
+  const narrow=W<650&&H>W*.92,compact=H<350;
   const base=clamp(Math.min(W/61,H/36),10,21);
   const lineWidth=clamp(W/800,.8,1.5);
   const small=narrow?clamp(W/31,8.7,13):clamp(base*.81,8.1,17);
-  const gap=narrow?3:clamp(.78*base,6,18);
-  const circuitX=narrow?1:W*.288;
+  const gap=narrow?clamp(W*.011,3,7):clamp(.52*base,4,12);
+  const circuitX=narrow?1:W*.246;
   const margin=returns.length?Math.max(narrow?W*.067:W*.054,returns.length*(narrow?5:10)+8):base*.24;
   const right=W-margin,span=right-circuitX,mid=circuitX+span/2;
   function text(g,v,x,y,sz,weight=600,color=ink,align='left',face='Manrope,Arial,sans-serif',max=Infinity){
@@ -73,18 +73,18 @@ function printCircuit(root,route){
   }
   const legendColumns=narrow?1:returns.length;
   const legendRows=returns.length?Math.ceil(returns.length/legendColumns):0;
-  const legStep=narrow?small*1.74:small*2.65;
+  const legStep=narrow?small*1.65:small*2.14;
   const legHeight=returns.length?legStep*legendRows+(narrow?5:base*.76):0;
   const heading=narrow?Math.min(H*.034,small*1.8):0;
-  const padOut=narrow?2:Math.min(12,H*.022);
+  const padOut=narrow?2:Math.min(7,H*.012);
   const pitch=(H-legHeight-2*padOut-heading*groups.length)/levels.length;
-  const cellH=Math.min(pitch*(narrow?.74:.618),narrow?small*3.18:base*3.35);
-  const labelFont=narrow?clamp(heading*.76,9.2,15):clamp(base*1.13,9,24);
+  const cellH=Math.min(pitch*(narrow?.8:.765),narrow?small*5.9:base*5.6);
+  const labelFont=narrow?clamp(heading*.71,9.2,15):clamp(base*1.02,9,22);
   const prevY=idx=>levels[idx].y;
   for(const [n,level] of levels.entries()){
     level.y=padOut+(n+.5)*pitch+(level.i+1)*heading;
     const count=level.participants.length;
-    const w=Math.min(span*(count===1?.39:count===2?.345:.305),(span-(count-1)*gap)/count);
+    const w=Math.min(span*(count===1?(narrow?.74:.47):count===2?(narrow?.49:.396):.329),(span-(count-1)*gap)/count);
     level.width=w;
     level.xs=level.participants.map((_,i)=>mid+(i-(count-1)/2)*(w+gap));
   }
@@ -122,7 +122,7 @@ function printCircuit(root,route){
       const {x:ex,y:y1}=port(to,to.xs.length-1,to.width/2,cellH*.24*(j-(returns.length-1)/2));
       const x=right+margin*(.31+.48*(j+1)/returns.length),r=Math.min(7,(x-right)*.47,Math.abs(y1-y0)*.2);
       g.lineWidth=lineWidth;g.strokeStyle=grey;g.setLineDash([3.5,3]);g.beginPath();g.moveTo(sx,y0);g.arcTo(x,y0,x,y1,r);g.arcTo(x,y1,ex,y1,r);g.lineTo(ex,y1);g.stroke();g.setLineDash([]);
-      const rr=Math.min(pitch*.225,narrow?5.8:base*.66);
+      const rr=Math.min(pitch*.21,narrow?5.8:base*.62,margin*.19-1);
       badges.push({x,y:y0,rr,j});
       spot(g,ex,y1,Math.min(2.5,lineWidth*2.1));
     }
@@ -142,7 +142,7 @@ function printCircuit(root,route){
       control(0,groupStart,W,heading,s.title,i,'','terminal-title',g=>
         text(g,title,1,groupStart+heading*.51,labelFont,770,ink,'left',undefined,W-2));
     }else{
-      const nameX=clamp(W*.039,22,51),nameW=circuitX-nameX-gap*.96;
+      const nameX=clamp(W*.031,17,42),nameW=circuitX-nameX-gap*1.32;
       const title=wrap(s.name,labelFont,nameW,740);
       const desc=wrap(s.packet.replace(/\s*->\s*/g,' / '),small,nameW,550);
       const fit=!compact&&(title.length*labelFont*1.15+desc.length*small*1.32+5<groupEnd-groupStart-base*.33);
@@ -155,6 +155,42 @@ function printCircuit(root,route){
       });
     }
   }
+  // Fit the actual Manrope ink, not a character count. A shorter caption is
+  // preferable to a third line, an ellipsis or an illegibly compressed role.
+  function typeset(label,person,limit){
+    const width=(s,weight)=>{
+      print.font=`${weight} 100px Manrope,Arial,sans-serif`;
+      return print.measureText(s).width/100;
+    };
+    function split(s,weight){
+      const parts=s.split(/\s+/),one={rows:[s],em:width(s,weight)};
+      let two;
+      for(let i=1;i<parts.length;i++){
+        const a=parts.slice(0,i).join(' '),b=parts.slice(i).join(' ');
+        const em=Math.max(width(a,weight),width(b,weight));
+        const score=em+(/(?:^|\s)(и|в|с|по|на|из|для|к|от|за|без|или|[+·])$/i.test(a)||/^[+·] /.test(b)?2:0);
+        if(!two||score<two.score)two={rows:[a,b],em,score};
+      }
+      return two?[one,two]:[one];
+    }
+    const aim=narrow?clamp(small*1.1,10.5,14.5):clamp(base*1.02,10,22);
+    const ratio=narrow?.84:compact?.86:.765;
+    const headings=split(label,760);
+    const captions=[...new Set([person.caption||person.role,person.brief].filter(Boolean))];
+    let best;
+    for(const [index,copy] of captions.entries()){
+      const choices=split(copy,560);
+      for(const name of headings)for(const role of choices){
+        const lines=name.rows.length*1.11+.17+role.rows.length*ratio*1.19;
+        const sz=Math.min(aim,limit/name.em,limit/(ratio*role.em),cellH*.899/lines);
+        const tight=compact||(narrow&&limit<108);
+        const score=sz/aim-(name.rows.length-1)*(tight?.035:.165)
+          -(role.rows.length-1)*.045-index*(tight?.042:.175);
+        if(!best||score>best.score)best={names:name.rows,roles:role.rows,sz,sub:ratio*sz,leading:ratio*sz*1.19,sep:sz*.17,score};
+      }
+    }
+    return best;
+  }
   for(const v of levels){
     v.buttons=[];
     for(const [k,person] of v.participants.entries()){
@@ -162,17 +198,18 @@ function printCircuit(root,route){
       const single=v.participants.length===1,solid=single&&!person.optional;
       const label=people[person.person].name;
       const radius=Math.min(cellH*.14,5);
-      const limit=w-(narrow?4:gap*.8);
-      let size=narrow?Math.min(small*1.09,cellH*.43):Math.min(base*1.015,cellH*.46);
-      let words=wrap(label,size,limit,690);
-      if(words.length>2||words.length*size*1.18>cellH-1){size=Math.max(7.4,Math.min(size,cellH*.38));words=wrap(label,size,limit,690);}
-      if(words.length>2){const parts=label.split(' ');words=[parts[0],parts.slice(1).join(' ')];}
+      const limit=w-2*clamp(w*.039,2,10);
       const color=solid?paper:ink;
+      const {names,roles,sz,sub,leading,sep}=typeset(label,person,limit);
+      const yName=cy-(names.length*sz*1.11+sep+roles.length*leading)/2+sz*.58;
+      const yRole=yName+(names.length-.5)*sz*1.11+sep+leading*.5;
       v.buttons[k]=control(x,y,w,cellH,`${pad(v.i+1)}. ${label} · ${person.role}`+(person.optional?' (по необходимости)':''),v.i,person.person,solid?'ink-block':'',g=>{
         g.beginPath();g.roundRect(x,y,w,cellH,radius);
         g.lineWidth=lineWidth;g.strokeStyle=ink;g.fillStyle=solid?ink:paper;g.fill();
         if(person.optional)g.setLineDash([3.3,2.65]);g.stroke();g.setLineDash([]);
-        words.forEach((word,j)=>text(g,word,cx,cy+(j-(words.length-1)/2)*size*1.12,size,690,color,'center',undefined,limit));
+        names.forEach((word,j)=>text(g,word,cx,yName+j*sz*1.11,sz,760,color,'center',undefined,limit));
+        g.globalAlpha=solid?.86:1;
+        roles.forEach((word,j)=>text(g,word,cx,yRole+j*leading,sub,560,solid?paper:grey,'center',undefined,limit));
       });
     }
   }
@@ -491,7 +528,7 @@ function makeLedger(route, costs, index){
   const lgAmount=s=>lgNum(s).replace(/^≈\u2009/,'<span class="lg-approx">≈</span>');
   const lgApi=apiCost.match(/^[~≈]?\s*\$[\d.,–-]+/);
   // У поиска темы доплата есть только в note. У XL она уже дана в деньгах в shares.
-  const lgDeep=`${apiCost} ${note}`.match(/(DeepSeek\s+\d+)(?:\s+(?:OR|FP8))*\s+([~≈]?\$[\d.,–-]+)/i);
+  const lgDeep=`${apiCost} ${note}`.match(/(DeepSeek\s+\d+(?::\d+)?)(?:\s+(?:OR|FP8))*\s+([~≈]?\$[\d.,–-]+)/i);
   const lgPaid=shares.find(s=>s.display.includes('$'));
   const lgNoOpus=/без Opus|Opus полностью убран/i.test(note);
   const onPlan=lgNoOpus&&['coding_mid','coding_hard'].includes(route.id)&&!lgPaid&&!lgDeep&&
@@ -591,6 +628,7 @@ function imprintFace(page,isFlow=false){
     ctx.restore();
   }
   for(const e of page.querySelectorAll('.running,.page-foot,.insert-titlebar,#insert-foot,.steps li:not(:first-child)')){
+    if(!e.getClientRects().length)continue;
     const r=local(e.getBoundingClientRect());const bottom=e.matches('.running,.insert-titlebar');
     ctx.fillStyle=night?'#53534e':'#bebeb7';ctx.fillRect(r.x,r.y+(bottom?r.h:0),r.w,.75);
   }
@@ -675,6 +713,17 @@ function imprintFace(page,isFlow=false){
       range.setStart(token,word.index);range.setEnd(token,word.index+word[0].length);
       const r=local(range.getBoundingClientRect());if(r.w<.1||r.h<.1)continue;
       const text=style.textTransform==='uppercase'?word[0].toUpperCase():word[0];
+      // A narrow heading may split even a single word across lines. Its
+      // bounding box then spans both lines, so print the glyphs in place.
+      if(owner.id==='insert-title'&&page.dataset.face==='scheme'&&range.getClientRects().length>1){
+        let start=word.index;
+        for(const char of word[0]){
+          range.setStart(token,start);start+=char.length;range.setEnd(token,start);
+          const part=local(range.getBoundingClientRect());
+          ctx.fillText(char,part.x,part.y+part.h/2+(asc-desc)*.5,part.w+.9);
+        }
+        continue;
+      }
       ctx.fillText(text,r.x,r.y+r.h/2+(asc-desc)*.5,r.w+.9);
     }
     if(clip)ctx.restore();
@@ -1193,6 +1242,7 @@ function bindInsert(){
   const sheet=$('insert-paper'),body=$('insert-body'),foot=$('insert-foot');
   const shade=insert.querySelector('.insert-shadow');
   const dusk=insert.querySelector('.insert-dusk'),exit=$('insert-close');
+  const toggle=el('button','inset-switch');toggle.type='button';
   let route,index,source,ledger,receipt,active='scheme',generation=0,press=null,flight=null;
   const smooth=v=>{v=Math.min(1,Math.max(0,v));return v*v*(3-2*v);};
   const motion=()=>!stopMotion()&&!document.hidden;
@@ -1219,13 +1269,16 @@ function bindInsert(){
     $('insert-title').textContent=titleOf(route);
     $('insert-kind').textContent=cost?'Расходы':'Блок-схема';
     $('insert-number').textContent='Связка '+pad(index);
-    const optional=route.stages.some(s=>s.people.some(p=>p.optional));
-    const guide=cost?'<button class="sheet-facts" data-breakdown>Себестоимость и детали</button>':
-      `<div class="sheet-guide"><span>Нажми на этап или модель</span>${optional?'<span class="sheet-conditional">По необходимости</span>':''}</div>`;
-    const carry=foot.contains(document.activeElement);
-    foot.innerHTML=guide+`<button type="button" class="inset-switch">${cost?'К схеме':'Расходы'}</button>`;
-    if(cost){receipt=makeLedger(route,ledger,index);body.innerHTML=receipt.html;printTotal(receipt.quote);}else refresh();
-    if(carry)foot.querySelector('.inset-switch').focus({preventScroll:true});
+    const carry=document.activeElement===toggle||foot.contains(document.activeElement);
+    toggle.textContent=cost?'К схеме':'Расходы';
+    if(cost){
+      foot.innerHTML='<button type="button" class="sheet-facts" data-breakdown>Себестоимость и детали</button>';
+      foot.append(toggle);
+      receipt=makeLedger(route,ledger,index);body.innerHTML=receipt.html;printTotal(receipt.quote);
+    }else{
+      foot.replaceChildren();exit.before(toggle);refresh();
+    }
+    if(carry)toggle.focus({preventScroll:true});
     address();
   }
   function finish(){folio?.stop();flight?.end();}
@@ -1235,7 +1288,7 @@ function bindInsert(){
     source?.classList.remove('stripped');source=null;
     folio?.destroy();folio=null;
     insert.close();clearBusy();delete insert.dataset.flight;delete insert.dataset.view;
-    body.replaceChildren();foot.replaceChildren();receipt=null;active='scheme';address();
+    toggle.remove();body.replaceChildren();foot.replaceChildren();receipt=null;active='scheme';address();
   }
   function cleanMotion(){
     press?.idle();delete insert.dataset.flight;delete insert.dataset.renderer;
@@ -1323,8 +1376,7 @@ function bindInsert(){
       if(ticket!==generation||!insert.open)return;
       const text=el('span','insert-warning');text.setAttribute('role','status');
       text.textContent='Расчёт не загрузился. Попробуй ещё раз.';
-      foot.firstElementChild?.replaceWith(text);
-      foot.querySelector('.inset-switch').textContent='Повторить';
+      foot.replaceChildren(text);toggle.textContent='Повторить';refresh();
     }finally{if(ticket===generation)clearBusy();}
   }
   // Move the actual diagram canvases or ledger into a short-lived, inert
@@ -1390,6 +1442,7 @@ function bindInsert(){
     generation++;route=item;index=number;fibrousEdge(number,sheet,shade);
     if(!insert.open)insert.showModal();
     if(view==='folio'){
+      toggle.remove();
       active='folio';insert.dataset.view=sheet.dataset.face='folio';faceEdge(false);
       folio=referenceFolio({route,index,body,foot,motion,entry});address();
     }else display('scheme');

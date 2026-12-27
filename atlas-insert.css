@@ -1,5 +1,5 @@
 /* The loose leaf borrows the type, paper grain and key light of the volume. */
-#insert{--sheet-w:min(77vw,110dvh,1480px);--sheet-h:min(85dvh,74vw,1100px);--crease:rgba(38,34,23,.24);position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;border:0;overflow:hidden;padding:0;margin:0;background:none;color:var(--ink);isolation:isolate;overscroll-behavior:contain}
+#insert{--sheet-w:min(89vw,136dvh,1580px);--sheet-h:min(91dvh,84vw,1170px);--crease:rgba(38,34,23,.24);position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;border:0;overflow:hidden;padding:0;margin:0;background:none;color:var(--ink);isolation:isolate;overscroll-behavior:contain}
 #insert::backdrop{background:transparent}
 #insert[open]{display:grid;place-items:center}
 .insert-dusk,.paper-flight,.insert-shadow{position:absolute;inset:0;pointer-events:none;height:100%;width:100%}
@@ -16,11 +16,8 @@
 .insert-titlebar .x{width:max(34px,4cqw);height:max(34px,4cqw);margin:0;justify-self:end}
 .insert-titlebar .x svg{width:clamp(16px,2.45cqw,32px);height:auto;aspect-ratio:1;stroke-width:1.42}
 .inset-body{position:relative;min-height:0;min-width:0;container-type:size;isolation:isolate}
-.insert-paper[data-face=scheme] .inset-body{margin-block:1.05cqh .9cqh}
 .insert-paper>footer{border-top:1px solid var(--crease);font:615 clamp(11px,min(1.5cqw,2.08cqh),24px)/1.3 var(--sans);letter-spacing:-.016em}
 .insert-paper[data-face=expenses]>footer{border-color:var(--ink)}
-.sheet-guide{color:#4d4e48;display:flex;align-items:center;gap:2.05cqw}
-.sheet-conditional{display:inline-flex;gap:.6em;align-items:center}.sheet-conditional:before{content:'';width:1.42em;height:.83em;border:1px dashed currentColor;border-radius:2px}
 .sheet-facts{min-height:4.7cqh;text-decoration:underline;text-underline-offset:.27em;text-decoration-color:#77786c91}
 .sheet-facts:is(:where(html:not([data-hand=touch])) :hover,[data-contact]){text-decoration-color:currentColor}
 .sheet-facts.with-total{display:flex;flex-direction:column;justify-content:center;gap:.19em;font-variant-numeric:tabular-nums;line-height:1.23;font-weight:740;text-underline-offset:.18em}
@@ -33,7 +30,7 @@
 .terminal{position:absolute;border-radius:4px;cursor:pointer;outline-offset:2px;transition:box-shadow .15s,background .15s}
 .terminal:focus-visible{outline:2px solid var(--ink)}
 @media(hover:hover){:where(html:not([data-hand=touch])) .terminal:hover{background:#2d2e2516;box-shadow:0 1px 4px #1a1c112b}:where(html:not([data-hand=touch])) .ink-block:hover{background:#ffffff2b}:where(html:not([data-hand=touch])) :is(.legend-terminal,.terminal-title):hover{box-shadow:none;background:#33352e0d}}
-/* Both prints use the same grid. Only the outgoing one is temporary. Keep
+/* Each print retains its own layout. Only the outgoing one is temporary. Keep
    the stand still: a second tap inside the leaf must not hit the backdrop. */
 .insert-paper[data-face=expenses]:after{transform:scaleX(-1)}
 #insert[data-flight=flip]{perspective:max(1650px,calc(var(--sheet-w)*5.8))}
@@ -44,7 +41,7 @@
 [data-face=expenses]>.flip-light{background:linear-gradient(105deg,#fffef987,#fffcec27 47%,#5f46251c)}
 .paper-flight{z-index:4}
 #insert[data-flight=tear] .insert-shadow,#insert[data-flight=return] .insert-shadow{background:linear-gradient(105deg,#1e191065,#1e191090);filter:blur(7px)}
-#insert[data-flight] .inset-body,#insert[data-flight] .insert-paper>footer{pointer-events:none}
+#insert[data-flight] .inset-body,#insert[data-flight] .insert-paper>footer,#insert[data-flight] .inset-switch{pointer-events:none}
 #insert[data-flight=tear] .insert-stand,#insert[data-flight=return] .insert-stand{opacity:0}
 #insert[data-loading] .inset-switch{cursor:progress}
 .insert-warning{color:#702419;max-width:70%;line-height:1.15}
@@ -53,9 +50,33 @@
 #pages .paper.stripped:before{background:linear-gradient(to left,#f8f7ef 0 7px,transparent 8px),var(--grain) 0 0/137px;opacity:.13;mix-blend-mode:multiply}
 #pages .paper.stripped.right:before{transform:scaleX(-1)}
 @media(max-aspect-ratio:13/10){#insert{--sheet-w:91vw;--sheet-h:min(86dvh,104vw)}}
-@media(max-aspect-ratio:11/10){#insert{--sheet-w:min(92vw,76dvh);--sheet-h:min(89dvh,146vw)}.insert-paper{grid-template-rows:10.5% minmax(0,1fr) 8.9%;padding:2cqh 4.1cqw .93cqh}.insert-titlebar h2{font-size:min(6.55cqw,4.46cqh)}.insert-imprint{font-size:clamp(8px,2.02cqw,18px);letter-spacing:.04em}.insert-paper>footer{font-size:min(3.25cqw,2.1cqh)}.sheet-guide{flex-direction:column;align-items:flex-start;gap:.25em}.sheet-conditional{font-size:.93em}:is(.inset-switch,.inset-print){min-height:6.6cqh;padding-inline:1.19em}.insert-shadow{box-shadow:0 2px 4px #0004,1vw 3vw 8vw #0c0b0899}}
-@media(max-width:530px) and (max-aspect-ratio:11/10){#insert{--sheet-w:93vw;--sheet-h:min(90dvh,174vw)}.insert-paper{padding:1.5cqh 4.15cqw .8cqh;grid-template-rows:10.1% minmax(0,1fr) 9.35%}.insert-titlebar{display:grid;grid-template-columns:minmax(0,1fr) 36px;grid-template-rows:31% 69%;gap:0}.insert-imprint{display:flex;flex-direction:row;align-items:center;font-size:clamp(8px,2.39cqw,11px);gap:1.1em;letter-spacing:.088em}.insert-imprint>span:first-child{font-size:inherit}.insert-titlebar h2{font-size:min(8.48cqw,4.75cqh);margin:0;text-align:left;padding:0;line-height:1.34}.insert-titlebar .x{grid-area:1/2/3/3;width:38px;height:40px;margin-right:0}.insert-titlebar .x svg{width:20px}.insert-paper>footer{font-size:clamp(10px,3.46cqw,15px)}:is(.inset-switch,.inset-print){min-height:min(6.95cqh,47px);padding-inline:1.24em}.sheet-guide{line-height:1.14}}
-@media(max-height:520px) and (min-aspect-ratio:11/10){#insert{--sheet-w:min(91vw,179dvh);--sheet-h:91dvh}.insert-paper{grid-template-rows:11.5% minmax(0,1fr) 12%;padding:1.1cqh 3.1cqw .6cqh}.insert-titlebar h2{font-size:min(5.5cqw,7.1cqh)}.insert-imprint{font-size:min(2cqw,2.94cqh)}.insert-titlebar .x{width:32px;height:32px}.insert-paper>footer{font-size:min(2cqw,3.42cqh)}:is(.inset-switch,.inset-print){min-height:9.55cqh}.sheet-guide{gap:1.9cqw}}
+@media(max-aspect-ratio:11/10){#insert{--sheet-w:min(92vw,76dvh);--sheet-h:min(89dvh,146vw)}.insert-paper{grid-template-rows:10.5% minmax(0,1fr) 8.9%;padding:2cqh 4.1cqw .93cqh}.insert-titlebar h2{font-size:min(6.55cqw,4.46cqh)}.insert-imprint{font-size:clamp(8px,2.02cqw,18px);letter-spacing:.04em}.insert-paper>footer{font-size:min(3.25cqw,2.1cqh)}:is(.inset-switch,.inset-print){min-height:6.6cqh;padding-inline:1.19em}.insert-shadow{box-shadow:0 2px 4px #0004,1vw 3vw 8vw #0c0b0899}}
+@media(max-width:530px) and (max-aspect-ratio:11/10){#insert{--sheet-w:94vw;--sheet-h:min(92dvh,202vw)}.insert-paper{padding:1.5cqh 4.15cqw .8cqh;grid-template-rows:10.1% minmax(0,1fr) 9.35%}.insert-titlebar{display:grid;grid-template-columns:minmax(0,1fr) 36px;grid-template-rows:31% 69%;gap:0}.insert-imprint{display:flex;flex-direction:row;align-items:center;font-size:clamp(8px,2.39cqw,11px);gap:1.1em;letter-spacing:.088em}.insert-imprint>span:first-child{font-size:inherit}.insert-titlebar h2{font-size:min(8.48cqw,4.75cqh);margin:0;text-align:left;padding:0;line-height:1.34}.insert-titlebar .x{grid-area:1/2/3/3;width:38px;height:40px;margin-right:0}.insert-titlebar .x svg{width:20px}.insert-paper>footer{font-size:clamp(10px,3.46cqw,15px)}:is(.inset-switch,.inset-print){min-height:min(6.95cqh,47px);padding-inline:1.24em}}
+@media(max-height:520px) and (min-aspect-ratio:11/10){#insert{--sheet-w:min(91vw,179dvh);--sheet-h:91dvh}.insert-paper{grid-template-rows:11.5% minmax(0,1fr) 12%;padding:1.1cqh 3.1cqw .6cqh}.insert-titlebar h2{font-size:min(5.5cqw,7.1cqh)}.insert-imprint{font-size:min(2cqw,2.94cqh)}.insert-titlebar .x{width:32px;height:32px}.insert-paper>footer{font-size:min(2cqw,3.42cqh)}:is(.inset-switch,.inset-print){min-height:9.55cqh}}
+/* The diagram takes all space below the heading. Only a failed estimate
+   needs an extra row for its status message. Scope to each face, not the
+   dialog view: both sides are visible in the stand during a turn. */
+.insert-paper[data-face=scheme]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);padding:max(1.35cqh,var(--tear-h,0px)) 2.4cqw 1cqh}
+.insert-paper[data-face=scheme]>footer:empty{display:none}
+.insert-paper[data-face=scheme] .inset-body{margin-block:.6cqh 0}
+.insert-paper[data-face=scheme] .insert-titlebar{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:0 1.15cqw;padding-bottom:.5cqh}
+.insert-paper[data-face=scheme] .insert-titlebar .x:focus-visible{outline-width:1.5px;outline-offset:-3px}
+@container (min-width:680px){
+  .insert-paper[data-face=scheme] .insert-titlebar{grid-template-columns:1fr minmax(0,2fr) 1fr;gap:0}
+  .insert-paper[data-face=scheme] .insert-titlebar h2{grid-area:1/2}
+  .insert-paper[data-face=scheme] .insert-titlebar :is(.inset-switch,.inset-print){grid-area:1/3;justify-self:end;margin-right:calc(max(34px,4cqw) + 1.1cqw)}
+  .insert-paper[data-face=scheme] .insert-titlebar .x{grid-area:1/3;justify-self:end}
+}
+.insert-paper[data-face=scheme] .insert-imprint{min-width:0;font-size:clamp(8px,min(1.18cqw,1.62cqh),17px);line-height:1.25}
+.insert-paper[data-face=scheme] .insert-titlebar h2{min-width:0;margin:0;padding:0;font-size:clamp(16px,min(3.15cqw,4.45cqh),44px);line-height:1.4;white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
+.insert-paper[data-face=scheme] :is(.inset-switch,.inset-print){font:690 clamp(11px,min(1.46cqw,2cqh),20px)/1.15 var(--sans);letter-spacing:-.016em;min-height:clamp(30px,4.6cqh,48px);padding:.22em 1.12em .26em}
+@container (max-width:540px){
+  .insert-paper[data-face=scheme] .insert-titlebar{grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto auto;column-gap:2cqw}
+  .insert-paper[data-face=scheme] .insert-imprint{flex-flow:row wrap;gap:0 .9em;font-size:clamp(8px,2.3cqw,11px);align-self:end;align-items:center}
+  .insert-paper[data-face=scheme] .insert-titlebar h2{grid-area:2/1;align-self:start;text-align:left;font-size:clamp(15px,5cqw,24px)}
+  .insert-paper[data-face=scheme] :is(.inset-switch,.inset-print){grid-area:1/2/3/3;min-height:34px;padding-inline:.95em;font-size:clamp(11px,3.15cqw,14px)}
+  .insert-paper[data-face=scheme] .insert-titlebar .x{grid-area:1/3/3/4}
+}
 @media(prefers-reduced-motion:reduce){#insert *{transition:none!important}}
 /* Полоса набора внутри .inset-body. Все меры относятся к листу, не к экрану. */
 .lg-sheet{

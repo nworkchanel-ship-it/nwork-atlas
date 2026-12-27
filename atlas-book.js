@@ -1112,7 +1112,7 @@ const touchSelector=[
   '#reader .mast button','#reader .dock button','#reader .colophon > span',
   '#directory button','#directory-heading','#leaflet button','#leaflet summary',
   '#leaflet h2','#leaflet h3','#leaflet p','#leaflet .fact','#leaflet .share',
-  '#insert-foot button','#insert-foot .sheet-guide > span','.insert-titlebar > *',
+  '#insert-foot button','.insert-titlebar > *',
   '#insert .lg-row','#insert .lg-stat','#insert .lg-sum','#insert .lg-payment > span:not(.lg-dots)',
   '#insert .lg-mode','#insert .lg-limits > span','#insert .lg-label'
 ].join(',');
