@@ -237,10 +237,14 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
 }
 
 /* Only the travelling sheet is cut. The pages on the desk are never masked.
-   Keep #lift's perspective flat relative to .boards/#pages so WebKit never
-   Z-fights the page-edge texture in front of the turning or underlying sheet. */
+   Keep #lift's perspective flat relative to .boards/#pages and isolate each
+   facet in its own flat 2D perspective slot so iOS/WebKit CoreAnimation
+   never runs 3D plane-splitting or Z-fighting across the full facet quads. */
 #reader.turning #lift{z-index:9}
-#lift .fold{transform:scaleZ(.68);will-change:auto}
+#lift:has(.fold){perspective:none}
+#lift .fold{transform:none;transform-style:flat;will-change:auto}
+#lift .facet-slot{position:absolute;inset:0;pointer-events:none;transform-style:flat;isolation:isolate;perspective:max(2200px,200vw);perspective-origin:0 50%}
+#lift .backward .facet-slot{perspective-origin:100% 50%}
 #lift .facet{position:absolute;inset:0;overflow:hidden;transform-origin:0 var(--apex);will-change:transform}
 #lift .backward .facet{transform-origin:100% var(--apex)}
 #lift .facet>.paper{left:0;width:100%;overflow:hidden;box-shadow:none;display:flex!important}
@@ -452,13 +456,17 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
    a parallel bank shares a rail, even when it has two rows of type. */
 .paper.right{--wire:color-mix(in srgb,var(--print) 53%,transparent)}
 .steps .stage-copy{gap:.56cqw}
-[data-count="7"] .steps .stage-copy{gap:.4cqw}
+[data-count="7"] .steps .stage-copy{gap:.26cqw}
+[data-count="7"] .steps button{padding-block:.18cqw}
+[data-count="7"] .steps .actors{--lead:.32em}
+[data-count="7"] .steps .actor-name{padding-block:.15em .17em}
 .steps .actors{
   --space:.52em;--lead:.39em;--bridge:1.75em;
-  display:flex;align-items:flex-start;gap:var(--bridge);text-shadow:none;
+  display:flex;align-items:center;gap:var(--bridge);max-width:100%;text-shadow:none;
   color:var(--print);font-weight:570;letter-spacing:-.021em;line-height:1.2;
 }
 .mini-phase{position:relative;display:flex;flex-direction:column;gap:calc(2 * var(--lead) - 1px)}
+.mini-phase:has(.mini-bank + .mini-bank):has(.actor:only-child){align-items:center}
 .mini-bank{display:flex;gap:var(--space)}
 .actor{display:block;position:relative}
 .actor-name{
@@ -489,6 +497,15 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
 .mini-bank .actor:last-child::before{border-bottom-right-radius:.23em}
 .mini-bank + .mini-bank .actor::before,
 .mini-bank + .mini-bank .actor::after{top:auto;bottom:100%;transform:scaleY(-1)}
+.mini-phase:has(.mini-bank + .mini-bank) .mini-bank:first-child .actor:only-child::after,
+.mini-phase:has(.mini-bank + .mini-bank) .mini-bank + .mini-bank .actor:only-child::before{
+  content:'';left:50%;right:auto;width:0;height:var(--lead);border-left-width:1px;border-right-width:0;border-bottom-width:0;transform:none;
+}
+.mini-phase:has(.mini-bank + .mini-bank) .mini-bank:first-child .actor:only-child::after{top:100%;bottom:auto}
+.mini-phase:has(.mini-bank + .mini-bank) .mini-bank + .mini-bank .actor:only-child::before{top:auto;bottom:100%}
+.mini-phase:has(.mini-bank + .mini-bank):has(+ .mini-phase){background:linear-gradient(var(--wire),var(--wire)) right center / 50% 1px no-repeat}
+.mini-phase + .mini-phase:has(.mini-bank + .mini-bank){background:linear-gradient(var(--wire),var(--wire)) left center / 50% 1px no-repeat}
+.mini-phase + .mini-phase:has(.mini-bank + .mini-bank):has(+ .mini-phase){background-size:100% 1px;background-position:center}
 .mini-phase + .mini-phase::before{
   content:'';right:100%;top:50%;width:var(--bridge);border-top-width:1px;
 }
@@ -558,6 +575,10 @@ button.plate-bay{display:block;min-width:0}button.plate-bay img{transform-origin
   .steps .actors{--space:.42em;--bridge:1.35em;font-size:1.8cqw}
   .steps .actors:not([data-size="1"],[data-size="2"]){font-size:1.63cqw}
   .steps .actor-name{padding:.2em .42em .23em}
+  [data-count="7"] .stage-copy strong{font-size:clamp(13px,2.08cqw,24px);line-height:1.12}
+  [data-count="7"] .steps .actors{--lead:.28em;font-size:1.68cqw}
+  [data-count="7"] .steps .actors:not([data-size="1"],[data-size="2"]){font-size:1.54cqw}
+  [data-count="7"] .steps .actor-name{padding:.14em .4em .16em}
   .paper .reference-list li:not(:first-child)::before{left:4.8cqw}
   .paper .reference-list .ordinal{width:3.7cqw;height:3.7cqw}
   .page-foot .mini-legend{font-size:1.44cqw;gap:1.15em}
@@ -1178,6 +1199,10 @@ html[data-device="duo"][data-pose="cover-landscape"] #bookmark { left:74%;--tail
 html[data-device="duo"][data-pose="cover-landscape"] .shut #bookmark { height:36px }
 html[data-device="duo"][data-pose="cover-landscape"] .steps .actors { font-size:1.7cqw }
 html[data-device="duo"][data-pose="cover-landscape"] .steps .stage-copy strong { font-size:2.22cqw }
+html[data-device="duo"][data-pose="cover-landscape"] [data-count="7"] .steps .stage-copy strong { font-size:1.86cqw;line-height:1.08 }
+html[data-device="duo"][data-pose="cover-landscape"] [data-count="7"] .steps .actors { font-size:1.4cqw;--lead:.24em }
+html[data-device="duo"][data-pose="cover-landscape"] [data-count="7"] .steps .actor-name { padding-block:.1em .12em }
+html[data-device="duo"][data-pose="cover-landscape"] [data-count="7"] .steps button { padding-block:.12cqw }
 html[data-device="duo"][data-pose="cover-landscape"] .page-foot .mini-legend { font-size:1.43cqw }
 /* With the hinge raised, bring the gutter back towards the physical seam.
    The width loses the same amount on the opposite side, never a second bar. */
@@ -1203,6 +1228,12 @@ html[data-device="duo"][data-pose="open-portrait"] .steps li:nth-child(4) { marg
 html[data-device="duo"][data-pose="open-portrait"] .steps .stage-copy strong { font-size:calc(2.26cqw - .29 * var(--fold)) }
 html[data-device="duo"][data-pose="open-portrait"] .steps .actors { font-size:calc(1.8cqw - .25 * var(--fold)) }
 html[data-device="duo"][data-pose="open-portrait"] .steps .actors:not([data-size="1"],[data-size="2"]) { font-size:calc(1.63cqw - .21 * var(--fold)) }
+html[data-device="duo"][data-pose="open-portrait"] [data-count="7"] .steps .stage-copy { gap:max(1px,calc(.26cqw - .12 * var(--fold))) }
+html[data-device="duo"][data-pose="open-portrait"] [data-count="7"] .steps .stage-copy strong { font-size:calc(1.96cqw - .32 * var(--fold));line-height:1.06 }
+html[data-device="duo"][data-pose="open-portrait"] [data-count="7"] .steps .actors { font-size:calc(1.52cqw - .27 * var(--fold));--lead:.24em }
+html[data-device="duo"][data-pose="open-portrait"] [data-count="7"] .steps .actors:not([data-size="1"],[data-size="2"]) { font-size:calc(1.42cqw - .24 * var(--fold)) }
+html[data-device="duo"][data-pose="open-portrait"] [data-count="7"] .steps .actor-name { padding-block:.1em .12em }
+html[data-device="duo"][data-pose="open-portrait"] [data-count="7"] .steps button { padding-block:.1cqw }
 
 /* Keep the dialog backdrop and the tear-out canvas viewport-sized. The
    shadow and the paper share the same centre, even for a leading bar. */

@@ -669,11 +669,13 @@ function imprintFace(page,isFlow=false){
     ctx.save();ctx.strokeStyle=ink;ctx.globalAlpha=.61;ctx.lineWidth=.9;
     for(const phase of page.querySelectorAll('.mini-phase')){
       const r=local(phase.getBoundingClientRect());
+      const banks=phase.querySelectorAll('.mini-bank');
       if(phase.previousElementSibling){
         const prev=local(phase.previousElementSibling.getBoundingClientRect());
-        ctx.beginPath();ctx.moveTo(prev.x+prev.w,r.y+r.h/2);ctx.lineTo(r.x,r.y+r.h/2);ctx.stroke();
+        const fromX=phase.previousElementSibling.querySelectorAll('.mini-bank').length>1?prev.x+prev.w/2:prev.x+prev.w;
+        const toX=banks.length>1?r.x+r.w/2:r.x;
+        ctx.beginPath();ctx.moveTo(fromX,r.y+r.h/2);ctx.lineTo(toX,r.y+r.h/2);ctx.stroke();
       }
-      const banks=phase.querySelectorAll('.mini-bank');
       for(const bank of banks){
         const blocks=[...bank.children],rail=banks.length>1?r.y+r.h/2:r.y+r.h;
         const dots=[];
@@ -681,8 +683,8 @@ function imprintFace(page,isFlow=false){
           const box=local(block.getBoundingClientRect());
           if(block.classList.contains('optional'))ctx.setLineDash([3,2]);
           ctx.beginPath();ctx.roundRect(box.x+.5,box.y+.5,box.w-1,box.h-1,box.h*.14);ctx.stroke();ctx.setLineDash([]);
-          if(blocks.length>1){
-            const x=box.x+box.w/2;dots.push(x);
+          if(blocks.length>1||banks.length>1){
+            const x=box.x+box.w/2;if(blocks.length>1)dots.push(x);
             ctx.beginPath();ctx.moveTo(x,bank.previousElementSibling?box.y:box.y+box.h);ctx.lineTo(x,rail);ctx.stroke();
           }
         }

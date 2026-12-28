@@ -7,6 +7,9 @@
 .insert-shadow{margin:auto;width:var(--sheet-w);height:var(--sheet-h);background:#1e1910ad;box-shadow:0 3px 6px #0005,.85vw 2vw 3.9vw #0c0b0887;transform:translate(.23vw,.35vw);z-index:1}
 .insert-stand{position:relative;width:var(--sheet-w);height:var(--sheet-h);container-type:size;z-index:2;background:transparent}
 .insert-paper{width:100%;height:100%;position:relative;will-change:transform;display:grid;grid-template-rows:11% minmax(0,1fr) 9.4%;padding:2.6cqh 4cqw 1.35cqh;isolation:isolate;clip-path:var(--deckle);background:linear-gradient(117deg,#fffffc38,#fcfbf908 45%,#694c1909 89%,#72541913),var(--stock);font-family:var(--sans);user-select:text;-webkit-user-select:text}
+.insert-paper button{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html[data-hand=touch] .insert-paper{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html[data-hand=touch] .insert-paper :is(input,textarea,select,code,.table-box,[contenteditable=true]){user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
 .insert-paper:after{content:'';position:absolute;pointer-events:none;inset:0;z-index:2;background:var(--grain) 32% 24% / 135px 135px;opacity:.069;mix-blend-mode:multiply}
 .insert-titlebar,.insert-paper>footer{display:flex;align-items:center;justify-content:space-between;position:relative;gap:1.5cqw}
 .insert-titlebar{border-bottom:1.5px solid;line-height:1.1;padding-bottom:.52cqh}

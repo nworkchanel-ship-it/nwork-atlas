@@ -1,6 +1,6 @@
 (() => {
 "use strict";
-const prints = {"topics":"atlas-media/book/art/topics.webp?v=b869d1515564","youtube":"atlas-media/book/art/youtube.webp?v=d29421d42ad5","boosty":"atlas-media/book/art/boosty.webp?v=e3df69f365eb","news":"atlas-media/book/art/news.webp?v=955ca8ba1604","coding_mid":"atlas-media/book/art/coding_mid.webp?v=a1e5b0084a70","coding_hard":"atlas-media/book/art/coding_hard.webp?v=199eb2ee7627","coding_xl":"atlas-media/book/art/coding_xl.webp?v=84a90e8cac61"};
+const prints = {"topics":"atlas-media/book/art/topics.webp?v=b869d1515564","youtube":"atlas-media/book/art/youtube.webp?v=7394b7dc6ff9","boosty":"atlas-media/book/art/boosty.webp?v=b25a258289ec","news":"atlas-media/book/art/news.webp?v=955ca8ba1604","coding_mid":"atlas-media/book/art/coding_mid.webp?v=12f87ef3d465","coding_hard":"atlas-media/book/art/coding_hard.webp?v=199eb2ee7627","coding_xl":"atlas-media/book/art/coding_xl.webp?v=84a90e8cac61"};
 // A spread is generated from one live route, including order, phases and conditions.
 const {data}=Atlas, {routes, people}=data;
 const $=id=>document.getElementById(id), reader=$('reader'), pages=$('pages'), lift=$('lift');
@@ -77,17 +77,34 @@ function leftSide(route,index){
     </div>
     ${foot(index*2-1,esc(chapterGroup(route)))}`;
 }
-// One rail per phase. A long parallel bank folds back onto the same rail;
+// One rail per phase. A long parallel bank (or a crowded multi-phase stage)
+// folds onto two banks on the same rail so nothing ever runs off the page;
 // only a change of phase gets a horizontal hand-off between the groups.
 function names(s){
-  const phases=[...new Set(s.people.map(p=>p.phase||1))].sort((a,b)=>a-b);
+  const phases=[...new Set(s.people.map(p=>p.phase||1))].sort((a,b)=>a-b)
+    .map(phase=>({phase,group:s.people.filter(p=>(p.phase||1)===phase)}));
+  const rowChars=list=>list.reduce((sum,p)=>sum+people[p.person].name.length+(p.optional?1:0)+3,0);
+  const layout=phases.map(({phase,group})=>({
+    phase,group,split:group.length>3?Math.ceil(group.length/2):group.length
+  }));
+  if(layout.length>1){
+    const widthOf=item=>Math.max(rowChars(item.group.slice(0,item.split)),rowChars(item.group.slice(item.split)));
+    const colsOf=item=>Math.max(item.split,item.group.length-item.split);
+    while(true){
+      const totalCols=layout.reduce((sum,x)=>sum+colsOf(x),0);
+      const totalChars=layout.reduce((sum,x)=>sum+widthOf(x),0)+(layout.length-1)*4;
+      if(totalCols<=3&&totalChars<=47)break;
+      const pick=layout.filter(x=>x.group.length>1&&x.split===x.group.length)
+        .sort((a,b)=>widthOf(b)-widthOf(a))[0];
+      if(!pick)break;
+      pick.split=Math.ceil(pick.group.length/2);
+    }
+  }
   function bank(group){
     const blocks=group.map(p=>`<span class="actor${p.optional?' optional':''}" data-person="${esc(p.person)}"><span class="actor-name">${esc(people[p.person].name)}${p.optional?'<sup>*</sup>':''}</span></span>`);
     return `<span class="mini-bank">${blocks.join('')}</span>`;
   }
-  return phases.map((phase,i)=>{
-    const group=s.people.filter(p=>(p.phase||1)===phase);
-    const split=group.length>3?Math.ceil(group.length/2):group.length;
+  return layout.map(({phase,group,split},i)=>{
     const rows=bank(group.slice(0,split))+(split<group.length?bank(group.slice(split)):'');
     return `<span class="mini-phase" data-phase="${esc(phase)}" style="--beat:${i}">${rows}</span>`;
   }).join('');
@@ -562,7 +579,21 @@ function writePage(right){
 // bends only paper: the pen and the ink score live in ink.js.
 const binding=$('binding');
 let moving=null;
+function fitActors(map){
+  for(const actors of map.querySelectorAll('.steps .actors')){
+    actors.style.removeProperty('font-size');
+    const copy=actors.parentElement;
+    if(!copy)continue;
+    const avail=copy.clientWidth;
+    if(avail>0&&actors.scrollWidth>avail+1){
+      const base=parseFloat(getComputedStyle(actors).fontSize)||12;
+      const scale=Math.max(.72,(avail-2)/actors.scrollWidth);
+      actors.style.fontSize=(base*scale).toFixed(2)+'px';
+    }
+  }
+}
 function pathThrough(map){
+  fitActors(map);
   const thread=map.querySelector('.thread');
   const w=map.clientWidth,h=map.clientHeight;
   if(!w||!h)return;
@@ -639,7 +670,7 @@ function curlFrames(count,aspect,sign,single){
       const band=frames[i],normal=basis[10];
       if(normal<=0&&band.facing>0)band.edge=(step-1+band.facing/(band.facing-normal))/32;
       band.facing=normal;
-      band.poses.push({transform:`matrix3d(${basis.map(n=>+n.toFixed(7))})`});
+      band.poses.push({transform:`scaleZ(.68) matrix3d(${basis.map(n=>+n.toFixed(7))})`});
       const next=aspect*(i+1)/count,h=Math.hypot(1,next);
       x=(vx+next*dx)/h;y=(vy+next*dy)/h;z=(vz+next*dz)/h;
     }
@@ -662,12 +693,15 @@ function curlLeaf(front,reverse,back,single,play){
   leaf.style.setProperty('--apex',`${apex*100}%`);
   let clock;
   for(let i=0;i<count;i++){
+    const slot=el('div','facet-slot');
+    slot.style.zIndex=String(i+1);
     const panel=el('div','facet');
     const lo=100*i/count,hi=100*(i+1)/count;
-    // Overprint beyond both cuts to cover subpixel antialiasing. The print
-    // itself is always registered to the complete, unscaled sheet.
+    // Overprint interior creases (extra backing under the next facet) to seal
+    // subpixel seams without extending past the outer edges of the sheet.
+    const loPad=i?-1.5:0,hiPad=i<count-1?2.5:0;
     const cut=(n,d)=>`calc(${back?100-n:n}% + ${sign*d}px)`;
-    panel.style.clipPath=`polygon(${cut(lo*rake,-1.5)} 0,${cut(hi*rake,1.5)} 0,${cut(hi,1.5)} 100%,${cut(lo,-1.5)} 100%)`;
+    panel.style.clipPath=`polygon(${cut(lo*rake,loPad)} 0,${cut(hi*rake,hiPad)} 0,${cut(hi,hiPad)} 100%,${cut(lo,loPad)} 100%)`;
     // A clean incoming sheet has no print to duplicate across the facets.
     // The departing sheet keeps its exact partial stroke, even in the curl.
     const recto=i===count-1?front:front.cloneNode(!front.classList.contains('unprinted'));
@@ -678,7 +712,7 @@ function curlLeaf(front,reverse,back,single,play){
     const glint=el('div','flex-light');
     const light=(x,opacity,offset)=>({transform:`translateX(${sign*x}%) scaleX(${sign})`,opacity,offset});
     play(glint,[light(17,0,0),light(10,.74,.22),light(0,1,.47),light(-9,.78,.7),light(-19,0,1)]);
-    panel.append(recto,verso,glint);leaf.append(panel);
+    panel.append(recto,verso,glint);slot.append(panel);leaf.append(slot);
     const motion=play(panel,frames[i].poses);
     if(!i)clock=motion;
   }
